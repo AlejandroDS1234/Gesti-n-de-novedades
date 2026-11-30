@@ -8,6 +8,15 @@ import NuevaNovedad from "../pages/registrar_novedad/registrar_novedad";
 import BaseInstructor from "./BaseInstructor";
 import BaseAprendiz from "./BaseAprendiz";
 import BaseAdministrador from "./BaseAdministrador"
+import RutaPorRol from "./RutaPorRol";
+import {
+    TableroAdmin,
+    UsuariosAdmin,
+    CargaUsuariosAdmin,
+    ResultadoCargaAdmin,
+    DetalleUsuarioAdmin,
+    FormularioUsuarioAdmin,
+} from "../admin/PaginasAdmin";
 
 function Routes() {
     return (
@@ -25,9 +34,19 @@ function Routes() {
                     <Route path="inicio" element={<Inicio />}/>
                     <Route path="nueva_novedad" element={<NuevaNovedad />} />
                 </Route>
-                <Route path="/administrador" element={<BaseAdministrador/>}>
-                    <Route index element={<Navigate to="inicio" replace />} />
-                    <Route path="inicio" element={<RegistAdmin />} />
+                {/* Solo el rol Administrador entra aquí */}
+                <Route element={<RutaPorRol rol="administrador" />}>
+                    <Route path="/administrador" element={<BaseAdministrador/>}>
+                        <Route index element={<Navigate to="inicio" replace />} />
+                        <Route path="inicio" element={<TableroAdmin />} />
+                        <Route path="usuarios" element={<UsuariosAdmin />} />
+                        <Route path="usuarios/carga" element={<CargaUsuariosAdmin />} />
+                        <Route path="usuarios/resultado" element={<ResultadoCargaAdmin />} />
+                        <Route path="usuarios/nuevo" element={<FormularioUsuarioAdmin />} />
+                        <Route path="usuarios/:id" element={<DetalleUsuarioAdmin />} />
+                        <Route path="usuarios/:id/editar" element={<FormularioUsuarioAdmin />} />
+                        <Route path="registrar" element={<RegistAdmin />} />
+                    </Route>
                 </Route>
             </Route>
         </ReactRoutes>
