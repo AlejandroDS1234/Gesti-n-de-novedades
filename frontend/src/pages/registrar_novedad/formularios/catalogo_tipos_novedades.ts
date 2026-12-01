@@ -351,6 +351,10 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("hora_fin_nueva", "Nueva hora de fin", "time", {
                 requerido: true,
               }),
+              campo("motivo", "Motivo", "textarea", {
+                requerido: true,
+                ancho: true,
+              }),
             ],
           ),
           categoria(
@@ -372,6 +376,10 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 fuenteOpciones: "sedes",
               }),
               selectorAmbiente(),
+              campo("motivo", "Motivo", "textarea", {
+                requerido: true,
+                ancho: true,
+              }),
             ],
           ),
           categoria(
@@ -393,6 +401,10 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 fuenteOpciones: "sedes",
               }),
               selectorAmbiente(),
+              campo("motivo", "Motivo", "textarea", {
+                requerido: true,
+                ancho: true,
+              }),
             ],
           ),
           categoria(
@@ -435,6 +447,10 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
                 visibleCuando: { campo: "modalidad_nueva", valor: "2" },
               }),
+              campo("motivo", "Motivo", "textarea", {
+                requerido: true,
+                ancho: true,
+              }),
             ],
           ),
           categoria(
@@ -454,6 +470,10 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               }),
               campo("hora_fin", "Hora de finalización", "time", {
                 requerido: true,
+              }),
+              campo("motivo", "Motivo", "textarea", {
+                requerido: true,
+                ancho: true,
               }),
             ],
           ),
@@ -488,7 +508,17 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
                 opciones: opciones("Llegada tarde", "Salida anticipada"),
               }),
+              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+                requerido: true,
+              }),
+              campo("hora_prevista", "Hora prevista", "time", {
+                requerido: true,
+              }),
               campo("hora_real", "Hora real", "time", { requerido: true }),
+              campo("motivo", "Motivo", "textarea", {
+                requerido: true,
+                ancho: true,
+              }),
             ],
           ),
           categoria(
@@ -497,6 +527,9 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "Rango durante el que el instructor podrá atender la formación.",
             [
               selectorFichas(),
+              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+                requerido: true,
+              }),
               campo(
                 "hora_inicio_atencion",
                 "Hora de inicio de atención",
@@ -525,6 +558,16 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
                 min: 1,
               }),
+              campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+                requerido: true,
+              }),
+              campo("registro_fecha_fin", "Fecha de fin", "date", {
+                requerido: true,
+              }),
+              campo("descripcion", "Descripción", "textarea", {
+                requerido: true,
+                ancho: true,
+              }),
             ],
             "obligatorio",
             "documento",
@@ -538,6 +581,22 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("tipo_permiso", "Tipo de permiso", "select", {
                 requerido: true,
                 opciones: opciones("Personal", "Familiar", "Académico", "Otro"),
+              }),
+              campo("otro_permiso", "Otro permiso", "text", {
+                requerido: true,
+                visibleCuando: { campo: "tipo_permiso", valor: "4" },
+              }),
+              campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+                requerido: true,
+              }),
+              campo("registro_hora_inicio", "Hora de inicio", "time", {
+                requerido: true,
+              }),
+              campo("registro_fecha_fin", "Fecha de fin", "date", {
+                requerido: true,
+              }),
+              campo("registro_hora_fin", "Hora de fin", "time", {
+                requerido: true,
               }),
               campo("motivo_detalle", "Motivo o detalle", "textarea", {
                 requerido: true,
@@ -560,6 +619,19 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 { requerido: true },
               ),
               campo("lugar", "Lugar de la actividad", "text"),
+              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+                requerido: true,
+              }),
+              campo("registro_hora_inicio", "Hora de inicio", "time", {
+                requerido: true,
+              }),
+              campo("registro_hora_fin", "Hora de fin", "time", {
+                requerido: true,
+              }),
+              campo("descripcion", "Descripción", "textarea", {
+                requerido: true,
+                ancho: true,
+              }),
             ],
             "obligatorio",
             "documento",
@@ -580,12 +652,25 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                   "Otra situación de fuerza mayor",
                 ),
               }),
+              campo("otra_situacion", "Otra situación", "text", {
+                requerido: true,
+                visibleCuando: { campo: "tipo_situacion", valor: "5" },
+              }),
               campo(
                 "descripcion_situacion",
                 "Descripción de la situación",
                 "textarea",
                 { requerido: true, ancho: true },
               ),
+              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+                requerido: true,
+              }),
+              campo("registro_hora_inicio", "Hora de inicio", "time", {
+                requerido: true,
+              }),
+              campo("registro_hora_fin", "Hora de fin", "time", {
+                requerido: true,
+              }),
             ],
             "obligatorio",
             "documento",

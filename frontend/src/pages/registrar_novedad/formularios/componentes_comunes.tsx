@@ -67,19 +67,21 @@ function ControlDinamico({
             <span>Todas mis fichas</span>
           </label>
         )}
-        {opciones.map((opcion, index) => (
-          <label className="field-checklist-option" key={opcion.id}>
-            <input
-              type="checkbox"
-              name={campo.nombre}
-              value={opcion.id}
-              checked={seleccionados.includes(opcion.id)}
-              required={campo.requerido && index === 0 && seleccionados.length === 0}
-              onChange={(event) => cambiarSeleccion(opcion.id, event.currentTarget.checked)}
-            />
-            <span>{opcion.nombre}</span>
-          </label>
-        ))}
+        <div className="field-checklist-scroll">
+          {opciones.map((opcion, index) => (
+            <label className="field-checklist-option" key={opcion.id}>
+              <input
+                type="checkbox"
+                name={campo.nombre}
+                value={opcion.id}
+                checked={seleccionados.includes(opcion.id)}
+                required={campo.requerido && index === 0 && seleccionados.length === 0}
+                onChange={(event) => cambiarSeleccion(opcion.id, event.currentTarget.checked)}
+              />
+              <span>{opcion.nombre}</span>
+            </label>
+          ))}
+        </div>
         <small>{seleccionados.length} seleccionada(s) de {opciones.length}</small>
       </div>
     );

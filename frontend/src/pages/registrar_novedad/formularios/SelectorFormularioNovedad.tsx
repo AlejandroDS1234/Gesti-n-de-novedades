@@ -155,7 +155,7 @@ export default function SelectorFormularioNovedad() {
                 onChange={cambiarCampo}
               />
             ))}
-
+ 
             <CampoSoporte
               requerido={categoriaActual?.soporte === "obligatorio"}
               tipoSoporte={categoriaActual?.tipoSoporte ?? "documento_imagen"}

@@ -225,6 +225,7 @@ select.tag { cursor: pointer; max-width: 130px; }
 .field input, .field select { min-height: 44px; padding: 0 13px; }
 .field small { color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.4; }
 .field-checklist { display: grid; gap: 8px; }
+.field-checklist-scroll { display: grid; gap: 8px; max-height: 16rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
 .field-checklist-option { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--input-border); border-radius: 9px; background: var(--input-bg); cursor: pointer; }
 .field-checklist-option input { flex: 0 0 18px; width: 18px; min-height: 18px; margin: 0; padding: 0; accent-color: var(--btn); }
 .field-checklist-all { border-color: var(--btn); font-weight: 700; }

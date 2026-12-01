@@ -7,6 +7,11 @@ from server.services.servicios_sedes_ambientes import (
     adaptar_nombre_datos_sedes,
     adaptar_nombre_datos_ambientes,
 )
+from server.services.servicios_fichas import (
+    adaptar_nombre_datos_fichas,
+    obtener_fichas_instructor,
+    unir_nombre_codigo_fichas,
+)
 from server.core.respuestas import error_response, success_response
 
 pruebas_novedades_bp = Blueprint("pruebas_novedades", __name__)
@@ -90,11 +95,7 @@ _PLATAFORMAS = [
 
 def _buscar_persona(id_persona: str | None):
     return next(
-        (
-            persona
-            for persona in _PERSONAS
-            if persona["id_persona"] == id_persona
-        ),
+        (persona for persona in _PERSONAS if persona["id_persona"] == id_persona),
         None,
     )
 
@@ -114,16 +115,9 @@ def _lista_por_fuente(fuente: str, padre_id: str | None):
         ]
 
     if fuente == "fichas":
-        persona = _buscar_persona(padre_id)
-        if persona:
-            return persona["fichas"]
-        # La persona autenticada no necesariamente está entre los datos ficticios.
-        # En ese caso se muestran fichas de ejemplo para mantener operativo el formulario.
-        return [
-            ficha
-            for persona_ejemplo in _PERSONAS
-            for ficha in persona_ejemplo["fichas"]
-        ] if padre_id else None
+        return adaptar_nombre_datos_fichas(
+            unir_nombre_codigo_fichas(obtener_fichas_instructor(padre_id))
+        )
 
     if fuente == "aprendices":
         return _APRENDICES_POR_FICHA.get(padre_id or "")
