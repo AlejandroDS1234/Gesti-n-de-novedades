@@ -23,7 +23,7 @@ export default function Sidebar({ opciones, children }:  Sidebarprops ) {
       <nav className="side-nav">
         {opciones.map((op) => (
           <button key={op.nombre}
-            className={op.pagina === pathname ? "nav-item active" : "nav-item"}
+            className={pathname === op.pagina || pathname.startsWith(op.pagina + "/") ? "nav-item active" : "nav-item"}
             onClick={() => navigate(op.pagina)}>
             <span className="nav-icon">{op.icono}</span>
             <span>{op.nombre}</span>

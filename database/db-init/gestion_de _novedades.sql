@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict duFfwmdylALabaj3wimPZOehwY2ZGTddpRR3dUAawpvNQphmdFWFHeTD95ggNaj
+\restrict iF261cjwyBacSMUNehC7TkcShMrQcfThBQRXCLPgG432XY5bAdXj3PzcfSuital
 
--- Dumped from database version 18.4 (Debian 18.4-1.pgdg13+1)
+-- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+2)
 -- Dumped by pg_dump version 18.1
 
--- Started on 2026-11-13 22:53:54
+-- Started on 2026-12-01 14:48:28
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -32,8 +32,12 @@ SET default_table_access_method = heap;
 
 CREATE TABLE public.ambientes (
     id_ambiente character varying(20) NOT NULL,
-    id_sede integer
+    id_sede integer NOT NULL,
+    nombre_ambiente character varying NOT NULL
 );
+ALTER TABLE ONLY public.ambientes ALTER COLUMN id_ambiente SET (pg_attver=29128032);
+ALTER TABLE ONLY public.ambientes ALTER COLUMN id_sede SET (pg_attver=29128032);
+ALTER TABLE ONLY public.ambientes ALTER COLUMN nombre_ambiente SET (pg_attver=30247432);
 
 
 ALTER TABLE public.ambientes OWNER TO postgres;
@@ -47,6 +51,8 @@ CREATE TABLE public.aprendices (
     identi_user character varying(20) NOT NULL,
     id_ficha character varying(10) NOT NULL
 );
+ALTER TABLE ONLY public.aprendices ALTER COLUMN identi_user SET (pg_attver=29133600);
+ALTER TABLE ONLY public.aprendices ALTER COLUMN id_ficha SET (pg_attver=29133600);
 
 
 ALTER TABLE public.aprendices OWNER TO postgres;
@@ -60,12 +66,14 @@ CREATE TABLE public.areas (
     id_area integer NOT NULL,
     nom_area character varying(100) NOT NULL
 );
+ALTER TABLE ONLY public.areas ALTER COLUMN id_area SET (pg_attver=29140032);
+ALTER TABLE ONLY public.areas ALTER COLUMN nom_area SET (pg_attver=29140032);
 
 
 ALTER TABLE public.areas OWNER TO postgres;
 
 --
--- TOC entry 234 (class 1259 OID 16591)
+-- TOC entry 222 (class 1259 OID 16399)
 -- Name: categoria_tipo_novedad; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -74,12 +82,15 @@ CREATE TABLE public.categoria_tipo_novedad (
     nombre_categoria character varying NOT NULL,
     id_tipo_novedad integer NOT NULL
 );
+ALTER TABLE ONLY public.categoria_tipo_novedad ALTER COLUMN id_categoria SET (pg_attver=29146408);
+ALTER TABLE ONLY public.categoria_tipo_novedad ALTER COLUMN nombre_categoria SET (pg_attver=29146408);
+ALTER TABLE ONLY public.categoria_tipo_novedad ALTER COLUMN id_tipo_novedad SET (pg_attver=29146408);
 
 
 ALTER TABLE public.categoria_tipo_novedad OWNER TO postgres;
 
 --
--- TOC entry 222 (class 1259 OID 16399)
+-- TOC entry 223 (class 1259 OID 16407)
 -- Name: ciudades; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -87,12 +98,14 @@ CREATE TABLE public.ciudades (
     id_ciudad character varying(5) NOT NULL,
     nombre_ciudad character varying(50) NOT NULL
 );
+ALTER TABLE ONLY public.ciudades ALTER COLUMN id_ciudad SET (pg_attver=29160488);
+ALTER TABLE ONLY public.ciudades ALTER COLUMN nombre_ciudad SET (pg_attver=29160488);
 
 
 ALTER TABLE public.ciudades OWNER TO postgres;
 
 --
--- TOC entry 223 (class 1259 OID 16404)
+-- TOC entry 224 (class 1259 OID 16412)
 -- Name: competencias; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -100,12 +113,14 @@ CREATE TABLE public.competencias (
     id_competencia character varying(10) CONSTRAINT competencia_id_competencia_not_null NOT NULL,
     nom_competencia character varying(500) CONSTRAINT competencia_nom_competencia_not_null NOT NULL
 );
+ALTER TABLE ONLY public.competencias ALTER COLUMN id_competencia SET (pg_attver=29166904);
+ALTER TABLE ONLY public.competencias ALTER COLUMN nom_competencia SET (pg_attver=29166904);
 
 
 ALTER TABLE public.competencias OWNER TO postgres;
 
 --
--- TOC entry 224 (class 1259 OID 16411)
+-- TOC entry 225 (class 1259 OID 16419)
 -- Name: coordinadores; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -113,12 +128,14 @@ CREATE TABLE public.coordinadores (
     identi_user character varying(20) NOT NULL,
     id_area integer NOT NULL
 );
+ALTER TABLE ONLY public.coordinadores ALTER COLUMN identi_user SET (pg_attver=29179776);
+ALTER TABLE ONLY public.coordinadores ALTER COLUMN id_area SET (pg_attver=29179776);
 
 
 ALTER TABLE public.coordinadores OWNER TO postgres;
 
 --
--- TOC entry 225 (class 1259 OID 16416)
+-- TOC entry 226 (class 1259 OID 16424)
 -- Name: fichas; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -126,12 +143,14 @@ CREATE TABLE public.fichas (
     id_ficha character varying(10) NOT NULL,
     nom_programa character varying(100) NOT NULL
 );
+ALTER TABLE ONLY public.fichas ALTER COLUMN id_ficha SET (pg_attver=29186168);
+ALTER TABLE ONLY public.fichas ALTER COLUMN nom_programa SET (pg_attver=29186168);
 
 
 ALTER TABLE public.fichas OWNER TO postgres;
 
 --
--- TOC entry 226 (class 1259 OID 16421)
+-- TOC entry 227 (class 1259 OID 16429)
 -- Name: instructores; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -139,12 +158,14 @@ CREATE TABLE public.instructores (
     identi_user character varying(20) NOT NULL,
     tipo_vinculacion character varying(30) NOT NULL
 );
+ALTER TABLE ONLY public.instructores ALTER COLUMN identi_user SET (pg_attver=29192576);
+ALTER TABLE ONLY public.instructores ALTER COLUMN tipo_vinculacion SET (pg_attver=29192576);
 
 
 ALTER TABLE public.instructores OWNER TO postgres;
 
 --
--- TOC entry 227 (class 1259 OID 16426)
+-- TOC entry 228 (class 1259 OID 16434)
 -- Name: instructores_fichas; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -153,12 +174,15 @@ CREATE TABLE public.instructores_fichas (
     id_ficha character varying(10) NOT NULL,
     id_competencia character varying(10) NOT NULL
 );
+ALTER TABLE ONLY public.instructores_fichas ALTER COLUMN identi_user SET (pg_attver=29199024);
+ALTER TABLE ONLY public.instructores_fichas ALTER COLUMN id_ficha SET (pg_attver=29199024);
+ALTER TABLE ONLY public.instructores_fichas ALTER COLUMN id_competencia SET (pg_attver=29199024);
 
 
 ALTER TABLE public.instructores_fichas OWNER TO postgres;
 
 --
--- TOC entry 228 (class 1259 OID 16432)
+-- TOC entry 229 (class 1259 OID 16440)
 -- Name: novedades; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -170,12 +194,18 @@ CREATE TABLE public.novedades (
     fecha_registro timestamp without time zone NOT NULL,
     id_estado boolean NOT NULL
 );
+ALTER TABLE ONLY public.novedades ALTER COLUMN id_novedad SET (pg_attver=29206640);
+ALTER TABLE ONLY public.novedades ALTER COLUMN id_tipo_novedad SET (pg_attver=29206640);
+ALTER TABLE ONLY public.novedades ALTER COLUMN usuarios SET (pg_attver=29206640);
+ALTER TABLE ONLY public.novedades ALTER COLUMN descripcion SET (pg_attver=29206640);
+ALTER TABLE ONLY public.novedades ALTER COLUMN fecha_registro SET (pg_attver=29206640);
+ALTER TABLE ONLY public.novedades ALTER COLUMN id_estado SET (pg_attver=29206640);
 
 
 ALTER TABLE public.novedades OWNER TO postgres;
 
 --
--- TOC entry 229 (class 1259 OID 16443)
+-- TOC entry 230 (class 1259 OID 16451)
 -- Name: roles; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -183,12 +213,14 @@ CREATE TABLE public.roles (
     id_rol integer CONSTRAINT rol_id_rol_not_null NOT NULL,
     nombre_rol character varying(20) CONSTRAINT rol_nombre_rol_not_null NOT NULL
 );
+ALTER TABLE ONLY public.roles ALTER COLUMN id_rol SET (pg_attver=29224168);
+ALTER TABLE ONLY public.roles ALTER COLUMN nombre_rol SET (pg_attver=29224168);
 
 
 ALTER TABLE public.roles OWNER TO postgres;
 
 --
--- TOC entry 230 (class 1259 OID 16448)
+-- TOC entry 231 (class 1259 OID 16456)
 -- Name: sedes; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -198,12 +230,16 @@ CREATE TABLE public.sedes (
     direccion character varying(50) NOT NULL,
     id_ciudad character varying(5)
 );
+ALTER TABLE ONLY public.sedes ALTER COLUMN id_sede SET (pg_attver=29230512);
+ALTER TABLE ONLY public.sedes ALTER COLUMN nombre_sede SET (pg_attver=29230512);
+ALTER TABLE ONLY public.sedes ALTER COLUMN direccion SET (pg_attver=29230512);
+ALTER TABLE ONLY public.sedes ALTER COLUMN id_ciudad SET (pg_attver=29230512);
 
 
 ALTER TABLE public.sedes OWNER TO postgres;
 
 --
--- TOC entry 231 (class 1259 OID 16454)
+-- TOC entry 232 (class 1259 OID 16462)
 -- Name: tipo_novedad; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -211,12 +247,14 @@ CREATE TABLE public.tipo_novedad (
     id_tipo_novedad integer NOT NULL,
     nom_novedad character varying(50) NOT NULL
 );
+ALTER TABLE ONLY public.tipo_novedad ALTER COLUMN id_tipo_novedad SET (pg_attver=29238384);
+ALTER TABLE ONLY public.tipo_novedad ALTER COLUMN nom_novedad SET (pg_attver=29238384);
 
 
 ALTER TABLE public.tipo_novedad OWNER TO postgres;
 
 --
--- TOC entry 233 (class 1259 OID 16576)
+-- TOC entry 233 (class 1259 OID 16467)
 -- Name: tipo_novedad_roles; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -224,12 +262,14 @@ CREATE TABLE public.tipo_novedad_roles (
     id_rol integer NOT NULL,
     id_tipo_novedad integer NOT NULL
 );
+ALTER TABLE ONLY public.tipo_novedad_roles ALTER COLUMN id_rol SET (pg_attver=29244800);
+ALTER TABLE ONLY public.tipo_novedad_roles ALTER COLUMN id_tipo_novedad SET (pg_attver=29244800);
 
 
 ALTER TABLE public.tipo_novedad_roles OWNER TO postgres;
 
 --
--- TOC entry 232 (class 1259 OID 16459)
+-- TOC entry 234 (class 1259 OID 16472)
 -- Name: usuarios; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -247,6 +287,18 @@ CREATE TABLE public.usuarios (
     estado_user boolean NOT NULL,
     id_rol integer
 );
+ALTER TABLE ONLY public.usuarios ALTER COLUMN identi_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN tipo_id_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN nombre1_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN nombre2_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN apellido1_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN apellido2_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN fecha_naci_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN genero_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN correo_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN contrasena_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN estado_user SET (pg_attver=29254864);
+ALTER TABLE ONLY public.usuarios ALTER COLUMN id_rol SET (pg_attver=29254864);
 
 
 ALTER TABLE public.usuarios OWNER TO postgres;
@@ -257,7 +309,8 @@ ALTER TABLE public.usuarios OWNER TO postgres;
 -- Data for Name: ambientes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.ambientes (id_ambiente, id_sede) FROM stdin;
+COPY public.ambientes (id_ambiente, id_sede, nombre_ambiente) FROM stdin;
+1	1	Ambiente 1
 \.
 
 
@@ -284,8 +337,8 @@ COPY public.areas (id_area, nom_area) FROM stdin;
 
 
 --
--- TOC entry 3556 (class 0 OID 16591)
--- Dependencies: 234
+-- TOC entry 3544 (class 0 OID 16399)
+-- Dependencies: 222
 -- Data for Name: categoria_tipo_novedad; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -322,8 +375,8 @@ COPY public.categoria_tipo_novedad (id_categoria, nombre_categoria, id_tipo_nove
 
 
 --
--- TOC entry 3544 (class 0 OID 16399)
--- Dependencies: 222
+-- TOC entry 3545 (class 0 OID 16407)
+-- Dependencies: 223
 -- Data for Name: ciudades; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -333,8 +386,8 @@ COPY public.ciudades (id_ciudad, nombre_ciudad) FROM stdin;
 
 
 --
--- TOC entry 3545 (class 0 OID 16404)
--- Dependencies: 223
+-- TOC entry 3546 (class 0 OID 16412)
+-- Dependencies: 224
 -- Data for Name: competencias; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -346,19 +399,20 @@ COPY public.competencias (id_competencia, nom_competencia) FROM stdin;
 
 
 --
--- TOC entry 3546 (class 0 OID 16411)
--- Dependencies: 224
+-- TOC entry 3547 (class 0 OID 16419)
+-- Dependencies: 225
 -- Data for Name: coordinadores; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
 COPY public.coordinadores (identi_user, id_area) FROM stdin;
 29098761	1
+1114545747	1
 \.
 
 
 --
--- TOC entry 3547 (class 0 OID 16416)
--- Dependencies: 225
+-- TOC entry 3548 (class 0 OID 16424)
+-- Dependencies: 226
 -- Data for Name: fichas; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -369,8 +423,8 @@ COPY public.fichas (id_ficha, nom_programa) FROM stdin;
 
 
 --
--- TOC entry 3548 (class 0 OID 16421)
--- Dependencies: 226
+-- TOC entry 3549 (class 0 OID 16429)
+-- Dependencies: 227
 -- Data for Name: instructores; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -380,19 +434,20 @@ COPY public.instructores (identi_user, tipo_vinculacion) FROM stdin;
 
 
 --
--- TOC entry 3549 (class 0 OID 16426)
--- Dependencies: 227
+-- TOC entry 3550 (class 0 OID 16434)
+-- Dependencies: 228
 -- Data for Name: instructores_fichas; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
 COPY public.instructores_fichas (identi_user, id_ficha, id_competencia) FROM stdin;
 1002003001	3219121	240201524
+1002003001	3147823	240201524
 \.
 
 
 --
--- TOC entry 3550 (class 0 OID 16432)
--- Dependencies: 228
+-- TOC entry 3551 (class 0 OID 16440)
+-- Dependencies: 229
 -- Data for Name: novedades; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -401,8 +456,8 @@ COPY public.novedades (id_novedad, id_tipo_novedad, usuarios, descripcion, fecha
 
 
 --
--- TOC entry 3551 (class 0 OID 16443)
--- Dependencies: 229
+-- TOC entry 3552 (class 0 OID 16451)
+-- Dependencies: 230
 -- Data for Name: roles; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -415,8 +470,8 @@ COPY public.roles (id_rol, nombre_rol) FROM stdin;
 
 
 --
--- TOC entry 3552 (class 0 OID 16448)
--- Dependencies: 230
+-- TOC entry 3553 (class 0 OID 16456)
+-- Dependencies: 231
 -- Data for Name: sedes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -427,8 +482,8 @@ COPY public.sedes (id_sede, nombre_sede, direccion, id_ciudad) FROM stdin;
 
 
 --
--- TOC entry 3553 (class 0 OID 16454)
--- Dependencies: 231
+-- TOC entry 3554 (class 0 OID 16462)
+-- Dependencies: 232
 -- Data for Name: tipo_novedad; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -444,7 +499,7 @@ COPY public.tipo_novedad (id_tipo_novedad, nom_novedad) FROM stdin;
 
 
 --
--- TOC entry 3555 (class 0 OID 16576)
+-- TOC entry 3555 (class 0 OID 16467)
 -- Dependencies: 233
 -- Data for Name: tipo_novedad_roles; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -463,8 +518,8 @@ COPY public.tipo_novedad_roles (id_rol, id_tipo_novedad) FROM stdin;
 
 
 --
--- TOC entry 3554 (class 0 OID 16459)
--- Dependencies: 232
+-- TOC entry 3556 (class 0 OID 16472)
+-- Dependencies: 234
 -- Data for Name: usuarios; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
@@ -483,11 +538,12 @@ COPY public.usuarios (identi_user, tipo_id_user, nombre1_user, nombre2_user, ape
 1002003002	TI	Juan	David	Gómez	Castro	2007-11-22	Masculino	juan.gomez002@soy.sena.edu.co	scrypt:32768:8:1$aood7aJGsX6d1HWg$7fc7954f1fed00a1fbca2edd96ed49faf70c8bf3ad68e7b3b796bbcd9552e25b49f0c5b084a3e32a158fff149f93fcb383ab1d845f1599e1d79a19ac2739eff5	t	1
 1002003001	TI	Laura	Isabel	Ramirez		2009-10-21	Femenino	laura.ramirez@sena.edu.co	scrypt:32768:8:1$En20hZs1YpYwLeXN$5b405e44f2b369bdd304c7faadd667eea248bf8ca44a199a76f02f9b35919b30d26dd8c794c2ef36fe4003ccc021588f8010b076f23083fdf7f9c2e0c65b94ee	t	2
 1002003003	TI	Valentina	Sofía	López	Martínez	2008-02-09	Femenino	valentina.lopez003@soy.sena.edu.co	scrypt:32768:8:1$CTaq2yDIMwv0A5Ew$9425196b4462e12d410d18eb3523e0489bf31e656892eb6705bdaa86641aac4bd1ebb8be30c8e953e1a75eb152b91fcf4d2122ce4b2fc516b92be8c5e3b82b06	t	4
+1114545747	TI	Alejandro		Ducuara	Satizabal	2010-06-10	Masculino	ducuarasatizabalalejandro@gmail.com	12345678	t	3
 \.
 
 
 --
--- TOC entry 3349 (class 2606 OID 16474)
+-- TOC entry 3349 (class 2606 OID 16487)
 -- Name: ambientes ambientes_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -496,7 +552,7 @@ ALTER TABLE ONLY public.ambientes
 
 
 --
--- TOC entry 3353 (class 2606 OID 16476)
+-- TOC entry 3353 (class 2606 OID 16489)
 -- Name: areas areas_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -505,7 +561,7 @@ ALTER TABLE ONLY public.areas
 
 
 --
--- TOC entry 3377 (class 2606 OID 16599)
+-- TOC entry 3355 (class 2606 OID 16491)
 -- Name: categoria_tipo_novedad categoria_tipo_novedad_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -514,7 +570,7 @@ ALTER TABLE ONLY public.categoria_tipo_novedad
 
 
 --
--- TOC entry 3355 (class 2606 OID 16478)
+-- TOC entry 3357 (class 2606 OID 16493)
 -- Name: ciudades ciudades_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -523,7 +579,7 @@ ALTER TABLE ONLY public.ciudades
 
 
 --
--- TOC entry 3357 (class 2606 OID 16480)
+-- TOC entry 3359 (class 2606 OID 16495)
 -- Name: competencias competencia_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -532,7 +588,7 @@ ALTER TABLE ONLY public.competencias
 
 
 --
--- TOC entry 3361 (class 2606 OID 16482)
+-- TOC entry 3363 (class 2606 OID 16497)
 -- Name: fichas fichas_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -541,7 +597,7 @@ ALTER TABLE ONLY public.fichas
 
 
 --
--- TOC entry 3367 (class 2606 OID 16484)
+-- TOC entry 3369 (class 2606 OID 16499)
 -- Name: novedades novedades_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -550,7 +606,7 @@ ALTER TABLE ONLY public.novedades
 
 
 --
--- TOC entry 3351 (class 2606 OID 16486)
+-- TOC entry 3351 (class 2606 OID 16501)
 -- Name: aprendices pk_aprendices; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -559,7 +615,7 @@ ALTER TABLE ONLY public.aprendices
 
 
 --
--- TOC entry 3359 (class 2606 OID 16488)
+-- TOC entry 3361 (class 2606 OID 16503)
 -- Name: coordinadores pk_coordinadores; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -568,7 +624,7 @@ ALTER TABLE ONLY public.coordinadores
 
 
 --
--- TOC entry 3363 (class 2606 OID 16490)
+-- TOC entry 3365 (class 2606 OID 16505)
 -- Name: instructores pk_instructores; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -577,7 +633,7 @@ ALTER TABLE ONLY public.instructores
 
 
 --
--- TOC entry 3365 (class 2606 OID 16492)
+-- TOC entry 3367 (class 2606 OID 16507)
 -- Name: instructores_fichas pk_instructores_fichas; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -586,7 +642,7 @@ ALTER TABLE ONLY public.instructores_fichas
 
 
 --
--- TOC entry 3369 (class 2606 OID 16494)
+-- TOC entry 3371 (class 2606 OID 16509)
 -- Name: roles rol_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -595,7 +651,7 @@ ALTER TABLE ONLY public.roles
 
 
 --
--- TOC entry 3371 (class 2606 OID 16496)
+-- TOC entry 3373 (class 2606 OID 16511)
 -- Name: sedes sedes_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -604,7 +660,7 @@ ALTER TABLE ONLY public.sedes
 
 
 --
--- TOC entry 3373 (class 2606 OID 16498)
+-- TOC entry 3375 (class 2606 OID 16513)
 -- Name: tipo_novedad tipo_novedad_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -613,7 +669,7 @@ ALTER TABLE ONLY public.tipo_novedad
 
 
 --
--- TOC entry 3375 (class 2606 OID 16500)
+-- TOC entry 3377 (class 2606 OID 16515)
 -- Name: usuarios usuarios_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -622,7 +678,7 @@ ALTER TABLE ONLY public.usuarios
 
 
 --
--- TOC entry 3378 (class 2606 OID 16501)
+-- TOC entry 3378 (class 2606 OID 16516)
 -- Name: ambientes ambientes_id_sede_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -631,7 +687,7 @@ ALTER TABLE ONLY public.ambientes
 
 
 --
--- TOC entry 3379 (class 2606 OID 16506)
+-- TOC entry 3379 (class 2606 OID 16521)
 -- Name: aprendices fk_aprendices_fichas; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -640,7 +696,7 @@ ALTER TABLE ONLY public.aprendices
 
 
 --
--- TOC entry 3380 (class 2606 OID 16511)
+-- TOC entry 3380 (class 2606 OID 16526)
 -- Name: aprendices fk_aprendices_usuarios; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -649,7 +705,7 @@ ALTER TABLE ONLY public.aprendices
 
 
 --
--- TOC entry 3381 (class 2606 OID 16516)
+-- TOC entry 3382 (class 2606 OID 16531)
 -- Name: coordinadores fk_coordinadores_areas; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -658,7 +714,7 @@ ALTER TABLE ONLY public.coordinadores
 
 
 --
--- TOC entry 3382 (class 2606 OID 16521)
+-- TOC entry 3383 (class 2606 OID 16536)
 -- Name: coordinadores fk_coordinadores_usuarios; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -667,7 +723,7 @@ ALTER TABLE ONLY public.coordinadores
 
 
 --
--- TOC entry 3384 (class 2606 OID 16526)
+-- TOC entry 3385 (class 2606 OID 16541)
 -- Name: instructores_fichas fk_id_competencias; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -676,7 +732,7 @@ ALTER TABLE ONLY public.instructores_fichas
 
 
 --
--- TOC entry 3385 (class 2606 OID 16531)
+-- TOC entry 3386 (class 2606 OID 16546)
 -- Name: instructores_fichas fk_id_fichas; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -685,7 +741,7 @@ ALTER TABLE ONLY public.instructores_fichas
 
 
 --
--- TOC entry 3386 (class 2606 OID 16536)
+-- TOC entry 3387 (class 2606 OID 16551)
 -- Name: instructores_fichas fk_id_instructores; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -694,7 +750,7 @@ ALTER TABLE ONLY public.instructores_fichas
 
 
 --
--- TOC entry 3383 (class 2606 OID 16541)
+-- TOC entry 3384 (class 2606 OID 16556)
 -- Name: instructores fk_instructores_usuarios; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -703,7 +759,7 @@ ALTER TABLE ONLY public.instructores
 
 
 --
--- TOC entry 3387 (class 2606 OID 16546)
+-- TOC entry 3388 (class 2606 OID 16561)
 -- Name: novedades fk_novedades_tipo; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -712,7 +768,7 @@ ALTER TABLE ONLY public.novedades
 
 
 --
--- TOC entry 3388 (class 2606 OID 16551)
+-- TOC entry 3389 (class 2606 OID 16566)
 -- Name: novedades fk_novedades_usuarios; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -721,7 +777,7 @@ ALTER TABLE ONLY public.novedades
 
 
 --
--- TOC entry 3391 (class 2606 OID 16581)
+-- TOC entry 3391 (class 2606 OID 16571)
 -- Name: tipo_novedad_roles id_rol; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -730,7 +786,7 @@ ALTER TABLE ONLY public.tipo_novedad_roles
 
 
 --
--- TOC entry 3393 (class 2606 OID 16601)
+-- TOC entry 3381 (class 2606 OID 16576)
 -- Name: categoria_tipo_novedad id_tipo_novedad; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -739,7 +795,7 @@ ALTER TABLE ONLY public.categoria_tipo_novedad
 
 
 --
--- TOC entry 3392 (class 2606 OID 16586)
+-- TOC entry 3392 (class 2606 OID 16581)
 -- Name: tipo_novedad_roles id_tipo_novedad; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -748,7 +804,7 @@ ALTER TABLE ONLY public.tipo_novedad_roles
 
 
 --
--- TOC entry 3389 (class 2606 OID 16556)
+-- TOC entry 3390 (class 2606 OID 16586)
 -- Name: sedes sedes_id_ciudad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -757,7 +813,7 @@ ALTER TABLE ONLY public.sedes
 
 
 --
--- TOC entry 3390 (class 2606 OID 16561)
+-- TOC entry 3393 (class 2606 OID 16591)
 -- Name: usuarios usuarios_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -765,11 +821,11 @@ ALTER TABLE ONLY public.usuarios
     ADD CONSTRAINT usuarios_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol);
 
 
--- Completed on 2026-11-13 22:53:55
+-- Completed on 2026-12-01 14:48:28
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict duFfwmdylALabaj3wimPZOehwY2ZGTddpRR3dUAawpvNQphmdFWFHeTD95ggNaj
+\unrestrict iF261cjwyBacSMUNehC7TkcShMrQcfThBQRXCLPgG432XY5bAdXj3PzcfSuital
 
