@@ -9,6 +9,7 @@ function BaseInstructor() {
         <Sidebar opciones={[
               { nombre: "Inicio", icono: "⌂", pagina: "/instructor/inicio" },
               { nombre: "Novedades", icono: "✎", pagina: "/instructor/nueva_novedad" },
+                { nombre: "Mi perfil", icono: "♟", pagina: "/instructor/perfil" },
         ]} />
         <main className="main-area">
             <Header/>

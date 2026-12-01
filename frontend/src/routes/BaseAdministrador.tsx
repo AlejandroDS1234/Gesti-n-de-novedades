@@ -8,6 +8,7 @@ function BaseAdministrador() {
     <div className="app-shell">
         <Sidebar opciones={[
             { nombre: "Registrar", icono: "✎", pagina: "/administrador/inicio" },
+            { nombre: "Mi perfil", icono: "♟", pagina: "/administrador/perfil" },
         ]} />
         <main className="main-area">
             <Header/>

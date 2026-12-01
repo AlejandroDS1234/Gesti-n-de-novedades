@@ -8,6 +8,7 @@ import NuevaNovedad from "../pages/registrar_novedad/registrar_novedad";
 import BaseInstructor from "./BaseInstructor";
 import BaseAprendiz from "./BaseAprendiz";
 import BaseAdministrador from "./BaseAdministrador"
+import Perfil from "../pages/secciones_inicio/Perfil";
 
 function Routes() {
     return (
@@ -19,15 +20,18 @@ function Routes() {
                     <Route index element={<Navigate to="inicio" replace />} />
                     <Route path="inicio" element={<Inicio />}/>
                     <Route path="nueva_novedad" element={<NuevaNovedad />} />
+                    <Route path="perfil" element={<Perfil />} />
                 </Route>
                 <Route path="/aprendiz" element={<BaseAprendiz/>}>
                     <Route index element={<Navigate to="inicio" replace />} />
                     <Route path="inicio" element={<Inicio />}/>
                     <Route path="nueva_novedad" element={<NuevaNovedad />} />
+                    <Route path="perfil" element={<Perfil />} />
                 </Route>
                 <Route path="/administrador" element={<BaseAdministrador/>}>
                     <Route index element={<Navigate to="inicio" replace />} />
                     <Route path="inicio" element={<RegistAdmin />} />
+                    <Route path="perfil" element={<Perfil />} />
                 </Route>
             </Route>
         </ReactRoutes>

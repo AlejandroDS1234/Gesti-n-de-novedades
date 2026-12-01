@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 import { useSesion } from "../../api/sesion"; 
+import { useNavigate, useLocation } from "react-router-dom";
 
 export default function Header() {
   const TEMA_KEY = "cbi-tema";
   const [texto, setTexto] = useState("");
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [tema, setTema] = useState(() => {
     try {
       return localStorage.getItem(TEMA_KEY) || "oscuro";
@@ -39,7 +42,10 @@ export default function Header() {
         <button className="bell"  aria-label="Notificaciones"> {/*onClick={onNotificaciones}}
           ♫{/* ♫{sinLeer > 0 && <span className="bell-badge">{sinLeer}</span>} */}
         </button>
-        <button className="user-chip" > {/*nClick={onPerfil}*/}
+        <button className="user-chip" onClick={() => {
+          const rolActual = pathname.split('/')[1]; 
+          navigate(`/${rolActual}/perfil`);
+        }} >
           <span className="user-avatar">JS</span>
           <span className="user-info"><strong>{data?.data.nombre1_user}</strong><small>{data?.data.nombre_rol}</small></span>
           <span className="chevron">⌄</span>
