@@ -8,7 +8,8 @@ function BaseInstructor() {
     <div className="app-shell">
         <Sidebar opciones={[
               { nombre: "Inicio", icono: "⌂", pagina: "/instructor/inicio" },
-                { nombre: "Novedades", icono: "✎", pagina: "/instructor/nueva_novedad" },
+              { nombre: "Novedades", icono: "✎", pagina: "/instructor/nueva_novedad" },
+              { nombre: "Novedades", icono: "✎", pagina: "/instructor/nueva_novedad" }
         ]} />
         <main className="main-area">
             <Header/>

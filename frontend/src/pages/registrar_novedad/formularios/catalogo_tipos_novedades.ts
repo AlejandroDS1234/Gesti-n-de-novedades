@@ -1,27 +1,56 @@
+﻿export type OpcionCampo = { id: string; nombre: string };
+
+export type FuenteOpciones =
+  | "sedes"
+  | "ambientes"
+  | "fichas"
+  | "personas_relacionadas"
+  | "aprendices"
+  | "plataformas";
+
 export type CampoNovedad = {
   nombre: string;
   etiqueta: string;
-  tipo: "text" | "date" | "time" | "email" | "number" | "textarea" | "select";
+  tipo:
+    | "text"
+    | "date"
+    | "time"
+    | "email"
+    | "url"
+    | "number"
+    | "textarea"
+    | "select"
+    | "checkbox-group";
   requerido?: boolean;
-  opciones?: {
-    id: string;
-    nombre: string;
-  }[];
+  opciones?: OpcionCampo[];
+  fuenteOpciones?: FuenteOpciones;
+  dependeDe?: string;
+  permitirTodas?: boolean;
   ancho?: boolean;
   placeholder?: string;
+  min?: number;
+  max?: number;
+  minLength?: number;
+  maxLength?: number;
+  visibleCuando?: { campo: string; valor: string };
 };
 
 export type CategoriaTipoNovedad = {
   id: string;
   nombre: string;
   descripcion: string;
-  categorias: {
-    id: string;
-    nombre: string;
-    descripcion: string;
-    campos: CampoNovedad[];
-  }[];
+  categorias: CategoriaNovedad[];
   campos_independientes: CampoNovedad[];
+  requiereCategoria?: boolean;
+};
+
+export type CategoriaNovedad = {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  campos: CampoNovedad[];
+  soporte?: "opcional" | "obligatorio";
+  tipoSoporte?: "documento" | "imagen" | "documento_imagen";
 };
 
 export type TiposPorRol = {
@@ -30,23 +59,240 @@ export type TiposPorRol = {
   Tipos_novedad: CategoriaTipoNovedad[];
 };
 
+const campo = (
+  nombre: string,
+  etiqueta: string,
+  tipo: CampoNovedad["tipo"],
+  extras: Omit<CampoNovedad, "nombre" | "etiqueta" | "tipo"> = {},
+): CampoNovedad => ({ nombre, etiqueta, tipo, ...extras });
+
+const opciones = (...nombres: string[]) =>
+  nombres.map((nombre, index) => ({ id: String(index + 1), nombre }));
+
+const categoria = (
+  id: string,
+  nombre: string,
+  descripcion: string,
+  campos: CampoNovedad[] = [],
+  soporte?: CategoriaNovedad["soporte"],
+  tipoSoporte?: CategoriaNovedad["tipoSoporte"],
+): CategoriaNovedad => ({
+  id,
+  nombre,
+  descripcion,
+  campos,
+  ...(soporte ? { soporte } : {}),
+  ...(tipoSoporte ? { tipoSoporte } : {}),
+});
+
+const selectorFichas = (multiple = false): CampoNovedad =>
+  campo(
+    multiple ? "fichas_afectadas" : "ficha",
+    multiple ? "Fichas afectadas" : "Ficha",
+    multiple ? "checkbox-group" : "select",
+    {
+      requerido: true,
+      fuenteOpciones: "fichas",
+      dependeDe: "id_persona",
+      permitirTodas: multiple,
+      ancho: multiple,
+    },
+  );
+
+const selectorAmbiente = (
+  nombre = "ambiente",
+  etiqueta = "Ambiente",
+): CampoNovedad =>
+  campo(nombre, etiqueta, "select", {
+    requerido: true,
+    fuenteOpciones: "ambientes",
+    dependeDe: "sede",
+  });
+
+function tipoPersonal(): CategoriaTipoNovedad {
+  return {
+    id: "personal",
+    nombre: "Personal",
+    descripcion:
+      "Situaciones personales que afectan la asistencia a la formación.",
+    campos_independientes: [],
+    categorias: [
+      categoria(
+        "inasistencia",
+        "Inasistencia",
+        "Reporte de una inasistencia.",
+        [
+          campo("motivo_inasistencia", "Motivo de la inasistencia", "select", {
+            requerido: true,
+            opciones: opciones(
+              "Cruce de actividades académicas",
+              "Actividad institucional",
+              "Situación personal",
+              "Otro",
+            ),
+          }),
+          campo("detalle_motivo", "Detalle del motivo", "textarea", {
+            requerido: true,
+            ancho: true,
+            maxLength: 1000,
+          }),
+          campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+            requerido: true,
+          }),
+          campo("registro_hora_inicio", "Hora de inicio", "time", {
+            requerido: true,
+          }),
+          campo("registro_fecha_fin", "Fecha de fin", "date", {
+            requerido: true,
+          }),
+          campo("registro_hora_fin", "Hora de fin", "time", {
+            requerido: true,
+          }),
+        ],
+      ),
+      categoria(
+        "llegada_tarde_salida_anticipada",
+        "Llegada tarde o salida anticipada",
+        "Reporte de llegada tarde o salida anticipada.",
+        [
+          campo("tipo_situacion", "Tipo de situación", "select", {
+            requerido: true,
+            opciones: opciones("Llegada tarde", "Salida anticipada"),
+          }),
+          campo("registro_fecha", "Fecha en que ocurrió", "date", {
+            requerido: true,
+          }),
+          campo("motivo", "Motivo", "textarea", {
+            requerido: true,
+            ancho: true,
+          }),
+          campo("hora_prevista", "Hora prevista", "time", { requerido: true }),
+          campo("hora_real", "Hora real", "time", { requerido: true }),
+        ],
+      ),
+    ],
+  };
+}
+
+function tipoAmbiente(): CategoriaTipoNovedad {
+  return {
+    id: "ambiente",
+    nombre: "Ambiente",
+    descripcion:
+      "Reporte de daños o situaciones relacionadas con un ambiente de formación.",
+    campos_independientes: [
+      campo("sede", "Sede", "select", {
+        requerido: true,
+        fuenteOpciones: "sedes",
+      }),
+      selectorAmbiente(),
+      campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+        requerido: true,
+      }),
+      campo("registro_hora_inicio", "Hora de inicio", "time", {
+        requerido: true,
+      }),
+      campo("registro_fecha_fin", "Fecha de fin", "date", { requerido: true }),
+      campo("registro_hora_fin", "Hora de fin", "time", { requerido: true }),
+      campo("registro_descripcion", "Descripción", "textarea", {
+        requerido: true,
+        ancho: true,
+        minLength: 10,
+        maxLength: 1000,
+      }),
+    ],
+    categorias: [
+      categoria(
+        "acceso_llaves",
+        "Acceso / llaves",
+        "Problemas de acceso o disponibilidad de llaves.",
+        [],
+        "obligatorio",
+        "imagen",
+      ),
+      categoria(
+        "climatizacion",
+        "Climatización",
+        "Problemas con aire acondicionado o ventilación.",
+        [],
+        "obligatorio",
+        "imagen",
+      ),
+      categoria(
+        "mobiliario_tablero",
+        "Mobiliario / tablero",
+        "Daños o faltantes de mobiliario o tablero.",
+        [],
+        "obligatorio",
+        "imagen",
+      ),
+      categoria(
+        "equipos_computo",
+        "Equipos de cómputo",
+        "Problemas con equipos de cómputo.",
+        [],
+        "obligatorio",
+        "imagen",
+      ),
+      categoria(
+        "electrico",
+        "Eléctrico",
+        "Problemas eléctricos en el ambiente.",
+        [],
+        "obligatorio",
+        "imagen",
+      ),
+      categoria(
+        "aseo",
+        "Aseo",
+        "Necesidades de aseo en el ambiente.",
+        [],
+        "obligatorio",
+        "imagen",
+      ),
+      categoria(
+        "otro",
+        "Otro",
+        "Otra situación del ambiente.",
+        [],
+        "obligatorio",
+        "imagen",
+      ),
+    ],
+  };
+}
+
+const tiposPersonalesYAmbiente = [tipoPersonal(), tipoAmbiente()];
+
+/** Campos comunes al registro; se dibujan fuera de tipos y categorías. */
+export const camposComunesRegistro: CampoNovedad[] = [
+  campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+    requerido: true,
+  }),
+  campo("registro_hora_inicio", "Hora de inicio", "time", { requerido: true }),
+  campo("registro_fecha_fin", "Fecha de fin", "date", { requerido: true }),
+  campo("registro_hora_fin", "Hora de fin", "time", { requerido: true }),
+  campo("registro_descripcion", "Descripción", "textarea", {
+    requerido: true,
+    ancho: true,
+    minLength: 10,
+    maxLength: 1000,
+  }),
+];
+
 export const catalogoTiposNovedad: TiposPorRol[] = [
   {
     id: "1",
     nombre: "Aprendiz",
     Tipos_novedad: [
+      ...tiposPersonalesYAmbiente,
       {
-        id: "ambiente",
-        nombre: "Ambiente",
-        descripcion: "Cambios relacionados con el ambiente",
-        campos_independientes: [
-          {
-            nombre: "ficha",
-            etiqueta: "Ficha",
-            tipo: "text",
-            requerido: true,
-          },
-        ],
+        id: "otro",
+        nombre: "Otro",
+        descripcion:
+          "Novedad que no corresponde a ninguno de los tipos anteriores.",
+        requiereCategoria: false,
+        campos_independientes: camposComunesRegistro,
         categorias: [],
       },
     ],
@@ -55,712 +301,578 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
     id: "2",
     nombre: "Instructor",
     Tipos_novedad: [
-      {
-        id: "ambiente",
-        nombre: "Ambiente",
-        descripcion: "Cambios relacionados con el ambiente",
-        campos_independientes: [
-          {
-            nombre: "ficha",
-            etiqueta: "Ficha",
-            tipo: "text",
-            requerido: true,
-          },
-        ],
-        categorias: [],
-      },
+      ...tiposPersonalesYAmbiente,
       {
         id: "programacion_formacion",
         nombre: "Programación de la formación",
         descripcion:
-          "Cambios relacionados con horarios, ambientes, sesiones y actividades de la formación.",
+          "Cambios relacionados con horarios, ambientes, sesiones y actividades de formación.",
         campos_independientes: [],
         categorias: [
-          {
-            id: "cambio_ambiente",
-            nombre: "Cambio de ambiente",
-            descripcion:
-              "Ficha, fecha, ambiente original, ambiente nuevo y motivo.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          categoria(
+            "cambio_ambiente",
+            "Cambio de ambiente",
+            "Cambio de ambiente asignado a una ficha.",
+            [
+              selectorFichas(),
+              campo("fecha_cambio", "Fecha del cambio", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha",
-                tipo: "date",
+              }),
+              campo("sede", "Sede", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "ambiente_original",
-                etiqueta: "Ambiente original",
-                tipo: "text",
+                fuenteOpciones: "sedes",
+              }),
+              selectorAmbiente("ambiente_original", "Ambiente original"),
+              selectorAmbiente("ambiente_nuevo", "Ambiente nuevo"),
+              campo("motivo", "Motivo", "textarea", {
                 requerido: true,
-              },
-              {
-                nombre: "ambiente_nuevo",
-                etiqueta: "Ambiente nuevo",
-                tipo: "text",
-                requerido: true,
-              },
-              {
-                nombre: "motivo",
-                etiqueta: "Motivo",
-                tipo: "textarea",
-                requerido: true,
-              },
+                ancho: true,
+              }),
             ],
-          },
-          {
-            id: "cambio_horario",
-            nombre: "Cambio de horario",
-            descripcion: "Ficha, fecha, horario original y horario nuevo.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "cambio_horario",
+            "Cambio de horario",
+            "Modificación del horario de una ficha.",
+            [
+              selectorFichas(),
+              campo("fecha_cambio", "Fecha del cambio", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha",
-                tipo: "date",
+              }),
+              campo("hora_inicio_original", "Hora de inicio original", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_inicio_original",
-                etiqueta: "Hora de inicio original",
-                tipo: "time",
+              }),
+              campo("hora_fin_original", "Hora de fin original", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_fin_original",
-                etiqueta: "Hora de finalización original",
-                tipo: "time",
+              }),
+              campo("hora_inicio_nueva", "Nueva hora de inicio", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_inicio_nueva",
-                etiqueta: "Nueva hora de inicio",
-                tipo: "time",
+              }),
+              campo("hora_fin_nueva", "Nueva hora de fin", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_fin_nueva",
-                etiqueta: "Nueva hora de finalización",
-                tipo: "time",
-                requerido: true,
-              },
+              }),
             ],
-          },
-          {
-            id: "adelanto_formacion",
-            nombre: "Adelanto de formación",
-            descripcion:
-              "Ficha, fecha original, fecha nueva, horario y ambiente.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "adelanto_formacion",
+            "Adelanto de formación",
+            "Adelanto de una jornada de formación.",
+            [
+              selectorFichas(),
+              campo("fecha_original", "Fecha original", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha_original",
-                etiqueta: "Fecha original",
-                tipo: "date",
+              }),
+              campo("fecha_nueva", "Nueva fecha", "date", { requerido: true }),
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha_nueva",
-                etiqueta: "Fecha nueva",
-                tipo: "date",
+              }),
+              campo("hora_fin", "Hora de fin", "time", { requerido: true }),
+              campo("sede", "Sede", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_inicio",
-                etiqueta: "Hora de inicio",
-                tipo: "time",
-                requerido: true,
-              },
-              {
-                nombre: "hora_fin",
-                etiqueta: "Hora de finalización",
-                tipo: "time",
-                requerido: true,
-              },
-              {
-                nombre: "ambiente",
-                etiqueta: "Ambiente",
-                tipo: "text",
-                requerido: true,
-              },
+                fuenteOpciones: "sedes",
+              }),
+              selectorAmbiente(),
             ],
-          },
-          {
-            id: "reprogramacion_reposicion",
-            nombre: "Reprogramación o reposición de sesión",
-            descripcion:
-              "Ficha, sesión que se repone, nueva fecha, horario y ambiente.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "reprogramacion_sesion",
+            "Reprogramación o reposición de sesión",
+            "Registro de una sesión que se repone.",
+            [
+              selectorFichas(),
+              campo("sesion_repuesta", "Sesión que se repone", "text", {
                 requerido: true,
-              },
-              {
-                nombre: "sesion_reponer",
-                etiqueta: "Sesión que se repone",
-                tipo: "text",
+              }),
+              campo("fecha_nueva", "Nueva fecha", "date", { requerido: true }),
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "nueva_fecha",
-                etiqueta: "Nueva fecha",
-                tipo: "date",
+              }),
+              campo("hora_fin", "Hora de fin", "time", { requerido: true }),
+              campo("sede", "Sede", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_inicio",
-                etiqueta: "Hora de inicio",
-                tipo: "time",
-                requerido: true,
-              },
-              {
-                nombre: "hora_fin",
-                etiqueta: "Hora de finalización",
-                tipo: "time",
-                requerido: true,
-              },
-              {
-                nombre: "ambiente",
-                etiqueta: "Ambiente",
-                tipo: "text",
-                requerido: true,
-              },
+                fuenteOpciones: "sedes",
+              }),
+              selectorAmbiente(),
             ],
-          },
-          {
-            id: "cancelacion_sesion",
-            nombre: "Cancelación de sesión",
-            descripcion: "Ficha, fecha, motivo y si habrá reposición.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "cancelacion_sesion",
+            "Cancelación de sesión",
+            "Cancelación de una sesión de formación.",
+            [
+              selectorFichas(),
+              campo("fecha_sesion", "Fecha de la sesión", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha de la sesión",
-                tipo: "date",
+              }),
+              campo("motivo_cancelacion", "Motivo de cancelación", "textarea", {
                 requerido: true,
-              },
-              {
-                nombre: "motivo",
-                etiqueta: "Motivo de la cancelación",
-                tipo: "textarea",
+                ancho: true,
+              }),
+              campo("habra_reposicion", "¿Habrá reposición?", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "habra_reposicion",
-                etiqueta: "¿Habrá reposición?",
-                tipo: "select",
-                requerido: true,
-                opciones: [
-                  {
-                    id: "1",
-                    nombre: "Si",
-                  },
-                  {
-                    id: "2",
-                    nombre: "No",
-                  },
-                ],
-              },
+                opciones: opciones("Sí", "No"),
+              }),
             ],
-          },
-          {
-            id: "cambio_modalidad",
-            nombre: "Cambio de modalidad",
-            descripcion: "Ficha, fecha, modalidad nueva y enlace o plataforma.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "cambio_modalidad",
+            "Cambio de modalidad",
+            "Cambio entre modalidad presencial y virtual.",
+            [
+              selectorFichas(),
+              campo("fecha_cambio", "Fecha del cambio", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha",
-                tipo: "date",
+              }),
+              campo("modalidad_nueva", "Nueva modalidad", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "modalidad_nueva",
-                etiqueta: "Nueva modalidad",
-                tipo: "select",
+                opciones: opciones("Presencial", "Virtual"),
+              }),
+              campo("plataforma", "Plataforma", "text", {
                 requerido: true,
-                opciones: [
-                  {
-                    id: "1",
-                    nombre: "Presencial",
-                  },
-                  {
-                    id: "2",
-                    nombre: "Virtual",
-                  },
-                ],
-              },
-              {
-                nombre: "enlace_plataforma",
-                etiqueta: "Enlace o plataforma",
-                tipo: "text",
+                visibleCuando: { campo: "modalidad_nueva", valor: "2" },
+              }),
+              campo("enlace_conexion", "Enlace de conexión", "url", {
                 requerido: true,
-              },
+                visibleCuando: { campo: "modalidad_nueva", valor: "2" },
+              }),
             ],
-          },
-          {
-            id: "formacion_fuera_centro",
-            nombre: "Formación fuera del centro",
-            descripcion: "Ficha, fecha, lugar y horario.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "formacion_fuera_centro",
+            "Formación fuera del centro",
+            "Actividad de formación realizada fuera del centro.",
+            [
+              selectorFichas(),
+              campo("fecha_actividad", "Fecha de la actividad", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha de la actividad",
-                tipo: "date",
+              }),
+              campo("lugar", "Lugar de la actividad", "text", {
                 requerido: true,
-              },
-              {
-                nombre: "lugar",
-                etiqueta: "Lugar de la actividad",
-                tipo: "text",
+              }),
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_inicio",
-                etiqueta: "Hora de inicio",
-                tipo: "time",
+              }),
+              campo("hora_fin", "Hora de finalización", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_fin",
-                etiqueta: "Hora de finalización",
-                tipo: "time",
-                requerido: true,
-              },
+              }),
             ],
-          },
+          ),
         ],
       },
       {
         id: "ausencia_instructor",
         nombre: "Ausencia o disponibilidad del instructor",
         descripcion:
-          "Situaciones de inasistencia, permisos, incapacidades, llegadas tardías y otros casos relacionados con la disponibilidad del instructor.",
+          "Inasistencias, permisos, incapacidades y disponibilidad del instructor.",
         campos_independientes: [],
         categorias: [
-          {
-            id: "inasistencia",
-            nombre: "Inasistencia",
-            descripcion: "Fichas afectadas y motivo.",
-            campos: [
-              {
-                nombre: "fichas_afectadas",
-                etiqueta: "Fichas afectadas",
-                tipo: "text",
+          categoria(
+            "inasistencia",
+            "Inasistencia",
+            "Inasistencia que afecta una o más fichas.",
+            [
+              selectorFichas(true),
+              campo("motivo", "Motivo", "textarea", {
                 requerido: true,
-              },
-              {
-                nombre: "motivo",
-                etiqueta: "Motivo",
-                tipo: "textarea",
-                requerido: true,
-              },
+                ancho: true,
+              }),
             ],
-          },
-          {
-            id: "llegada_tarde_salida_anticipada",
-            nombre: "Llegada tarde o salida anticipada",
-            descripcion: "Ficha, hora real de llegada o salida.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "llegada_tarde_salida_anticipada",
+            "Llegada tarde o salida anticipada",
+            "Llegada tarde o salida anticipada del instructor.",
+            [
+              selectorFichas(),
+              campo("tipo_situacion", "Tipo de situación", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_real",
-                etiqueta: "Hora real de llegada o salida",
-                tipo: "time",
-                requerido: true,
-              },
+                opciones: opciones("Llegada tarde", "Salida anticipada"),
+              }),
+              campo("hora_real", "Hora real", "time", { requerido: true }),
             ],
-          },
-          {
-            id: "atencion_parcial",
-            nombre: "Atención parcial de la jornada",
-            descripcion: "Ficha y rango de horas en que sí atiende.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "atencion_parcial",
+            "Atención parcial de la jornada",
+            "Rango durante el que el instructor podrá atender la formación.",
+            [
+              selectorFichas(),
+              campo(
+                "hora_inicio_atencion",
+                "Hora de inicio de atención",
+                "time",
+                { requerido: true },
+              ),
+              campo(
+                "hora_fin_atencion",
+                "Hora de finalización de atención",
+                "time",
+                { requerido: true },
+              ),
+              campo("motivo", "Motivo", "textarea", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_inicio",
-                etiqueta: "Hora de inicio de atención",
-                tipo: "time",
-                requerido: true,
-              },
-              {
-                nombre: "hora_fin",
-                etiqueta: "Hora de finalización de atención",
-                tipo: "time",
-                requerido: true,
-              },
+                ancho: true,
+              }),
             ],
-          },
-          {
-            id: "incapacidad_medica",
-            nombre: "Incapacidad médica",
-            descripcion: "Fichas afectadas, días y requiere soporte.",
-            campos: [
-              {
-                nombre: "fichas_afectadas",
-                etiqueta: "Fichas afectadas",
-                tipo: "text",
+          ),
+          categoria(
+            "incapacidad_medica",
+            "Incapacidad médica",
+            "Incapacidad médica del instructor.",
+            [
+              selectorFichas(true),
+              campo("dias", "Cantidad de días", "number", {
                 requerido: true,
-              },
-              {
-                nombre: "dias",
-                etiqueta: "Días",
-                tipo: "text",
-                requerido: true,
-              },
-              {
-                nombre: "requiere_soporte",
-                etiqueta: "¿Requiere soporte?",
-                tipo: "select",
-                requerido: true,
-                opciones: [
-                  {
-                    id: "1",
-                    nombre: "Si",
-                  },
-                  {
-                    id: "2",
-                    nombre: "No",
-                  },
-                ],
-              },
+                min: 1,
+              }),
             ],
-          },
-          {
-            id: "permiso_licencia",
-            nombre: "Permiso o licencia",
-            descripcion: "Fichas afectadas y tipo de permiso.",
-            campos: [
-              {
-                nombre: "fichas_afectadas",
-                etiqueta: "Fichas afectadas",
-                tipo: "text",
+            "obligatorio",
+            "documento",
+          ),
+          categoria(
+            "permiso_licencia",
+            "Permiso o licencia",
+            "Solicitud de permiso o licencia.",
+            [
+              selectorFichas(true),
+              campo("tipo_permiso", "Tipo de permiso", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "tipo_permiso",
-                etiqueta: "Tipo de permiso",
-                tipo: "text",
+                opciones: opciones("Personal", "Familiar", "Académico", "Otro"),
+              }),
+              campo("motivo_detalle", "Motivo o detalle", "textarea", {
                 requerido: true,
-              },
+                ancho: true,
+              }),
             ],
-          },
-          {
-            id: "comision_capacitacion",
-            nombre: "Comisión o capacitación institucional",
-            descripcion: "Fichas afectadas y evento o actividad.",
-            campos: [
-              {
-                nombre: "fichas_afectadas",
-                etiqueta: "Fichas afectadas",
-                tipo: "text",
-                requerido: true,
-              },
-              {
-                nombre: "evento_actividad",
-                etiqueta: "Evento o actividad",
-                tipo: "text",
-                requerido: true,
-              },
+            "obligatorio",
+            "documento",
+          ),
+          categoria(
+            "comision_capacitacion",
+            "Comisión o capacitación institucional",
+            "Participación en una comisión o capacitación institucional.",
+            [
+              selectorFichas(true),
+              campo(
+                "evento_actividad",
+                "Nombre del evento o actividad",
+                "text",
+                { requerido: true },
+              ),
+              campo("lugar", "Lugar de la actividad", "text"),
             ],
-          },
-          {
-            id: "calamidad_domestica",
-            nombre: "Calamidad doméstica o fuerza mayor",
-            descripcion: "Fichas afectadas y motivo.",
-            campos: [
-              {
-                nombre: "fichas_afectadas",
-                etiqueta: "Fichas afectadas",
-                tipo: "text",
+            "obligatorio",
+            "documento",
+          ),
+          categoria(
+            "calamidad_fuerza_mayor",
+            "Calamidad doméstica o fuerza mayor",
+            "Situación extraordinaria que afecta la disponibilidad.",
+            [
+              selectorFichas(true),
+              campo("tipo_situacion", "Tipo de situación", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "motivo",
-                etiqueta: "Motivo",
-                tipo: "textarea",
-                requerido: true,
-              },
+                opciones: opciones(
+                  "Calamidad doméstica",
+                  "Desastre natural",
+                  "Paro o bloqueo",
+                  "Emergencia",
+                  "Otra situación de fuerza mayor",
+                ),
+              }),
+              campo(
+                "descripcion_situacion",
+                "Descripción de la situación",
+                "textarea",
+                { requerido: true, ancho: true },
+              ),
             ],
-          },
+            "obligatorio",
+            "documento",
+          ),
         ],
       },
       {
         id: "reemplazos",
         nombre: "Reemplazos",
         descripcion:
-          "Solicitudes y acuerdos de reemplazo entre instructores o entre sesiones.",
+          "Solicitudes, acuerdos e intercambios de sesiones entre instructores.",
         campos_independientes: [],
         categorias: [
-          {
-            id: "solicitud_reemplazo",
-            nombre: "Solicitud de reemplazo",
-            descripcion:
-              "Ficha, fecha, horario y competencia o resultado de aprendizaje.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          categoria(
+            "solicitud_reemplazo",
+            "Solicitud de reemplazo",
+            "Solicitud para que otro instructor realice el reemplazo.",
+            [
+              selectorFichas(),
+              campo("fecha_reemplazo", "Fecha del reemplazo", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha",
-                tipo: "date",
+              }),
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_inicio",
-                etiqueta: "Hora de inicio",
-                tipo: "time",
+              }),
+              campo("hora_fin", "Hora de finalización", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "hora_fin",
-                etiqueta: "Hora de finalización",
-                tipo: "time",
-                requerido: true,
-              },
-              {
-                nombre: "competencia_resultado",
-                etiqueta: "Competencia o resultado de aprendizaje",
-                tipo: "text",
-                requerido: true,
-              },
+              }),
+              campo(
+                "competencia_resultado",
+                "Competencia o resultado de aprendizaje",
+                "text",
+                { requerido: true, ancho: true },
+              ),
+              campo("observaciones", "Observaciones", "textarea", {
+                ancho: true,
+              }),
             ],
-          },
-          {
-            id: "reemplazo_acordado",
-            nombre: "Reemplazo acordado con otro instructor",
-            descripcion: "Ficha, fecha e instructor reemplazante.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "reemplazo_acordado",
+            "Reemplazo acordado con otro instructor",
+            "Registro de un reemplazo previamente acordado.",
+            [
+              selectorFichas(),
+              campo("fecha_reemplazo", "Fecha del reemplazo", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha",
-                tipo: "date",
+              }),
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
-              },
-              {
-                nombre: "instructor_reemplazante",
-                etiqueta: "Instructor reemplazante",
-                tipo: "text",
+              }),
+              campo("hora_fin", "Hora de finalización", "time", {
                 requerido: true,
-              },
+              }),
+              campo(
+                "instructor_reemplazante",
+                "Instructor reemplazante",
+                "select",
+                {
+                  requerido: true,
+                  fuenteOpciones: "personas_relacionadas",
+                  dependeDe: "id_persona",
+                },
+              ),
+              campo(
+                "motivo_observaciones",
+                "Motivo u observaciones",
+                "textarea",
+                { ancho: true },
+              ),
             ],
-          },
-          {
-            id: "intercambio_sesiones",
-            nombre: "Intercambio de sesiones entre instructores",
-            descripcion: "Fichas, fechas e instructor con quien intercambia.",
-            campos: [
-              {
-                nombre: "fichas",
-                etiqueta: "Fichas",
-                tipo: "text",
+          ),
+          categoria(
+            "intercambio_sesiones",
+            "Intercambio de sesiones entre instructores",
+            "Intercambio de dos sesiones entre instructores.",
+            [
+              campo("ficha_propia", "Ficha propia", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "fechas",
-                etiqueta: "Fechas",
-                tipo: "text",
+                fuenteOpciones: "fichas",
+                dependeDe: "id_persona",
+              }),
+              campo("fecha_sesion_propia", "Fecha de mi sesión", "date", {
                 requerido: true,
-              },
-              {
-                nombre: "instructor_intercambio",
-                etiqueta: "Instructor con quien intercambia",
-                tipo: "text",
+              }),
+              campo(
+                "hora_inicio_propia",
+                "Hora de inicio de mi sesión",
+                "time",
+                { requerido: true },
+              ),
+              campo(
+                "hora_fin_propia",
+                "Hora de finalización de mi sesión",
+                "time",
+                { requerido: true },
+              ),
+              campo(
+                "instructor_intercambio",
+                "Instructor con quien intercambio",
+                "select",
+                {
+                  requerido: true,
+                  fuenteOpciones: "personas_relacionadas",
+                  dependeDe: "id_persona",
+                },
+              ),
+              campo("ficha_otro", "Ficha del otro instructor", "select", {
                 requerido: true,
-              },
+                fuenteOpciones: "fichas",
+                dependeDe: "instructor_intercambio",
+              }),
+              campo(
+                "fecha_sesion_intercambiada",
+                "Fecha de la sesión intercambiada",
+                "date",
+                { requerido: true },
+              ),
+              campo(
+                "hora_inicio_intercambiada",
+                "Hora de inicio de la sesión intercambiada",
+                "time",
+                { requerido: true },
+              ),
+              campo(
+                "hora_fin_intercambiada",
+                "Hora de finalización de la sesión intercambiada",
+                "time",
+                { requerido: true },
+              ),
+              campo("observaciones", "Observaciones", "textarea", {
+                ancho: true,
+              }),
             ],
-          },
+          ),
         ],
       },
       {
         id: "situaciones_grupo",
         nombre: "Situaciones con el grupo",
         descripcion:
-          "Inasistencias grupales, incidentes de convivencia y emergencias durante la formación.",
+          "Inasistencias grupales, convivencia, accidentes y emergencias.",
         campos_independientes: [],
         categorias: [
-          {
-            id: "inasistencia_masiva",
-            nombre: "Inasistencia masiva o grupal de aprendices",
-            descripcion: "Ficha, fecha y cantidad de aprendices.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
-                requerido: true,
-              },
-              {
-                nombre: "fecha",
-                etiqueta: "Fecha",
-                tipo: "date",
-                requerido: true,
-              },
-              {
-                nombre: "cantidad_aprendices",
-                etiqueta: "Cantidad de aprendices",
-                tipo: "text",
-                requerido: true,
-              },
+          categoria(
+            "inasistencia_masiva",
+            "Inasistencia masiva o grupal de aprendices",
+            "Reporte de inasistencia de varios aprendices.",
+            [
+              selectorFichas(),
+              campo("fecha", "Fecha", "date", { requerido: true }),
+              campo(
+                "cantidad_aprendices",
+                "Cantidad de aprendices ausentes",
+                "number",
+                { requerido: true, min: 1 },
+              ),
+              campo(
+                "motivo_observaciones",
+                "Motivo u observaciones",
+                "textarea",
+                { ancho: true },
+              ),
             ],
-          },
-          {
-            id: "situacion_disciplinaria",
-            nombre: "Situación disciplinaria o de convivencia",
-            descripcion: "Ficha y aprendices involucrados.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
-                requerido: true,
-              },
-              {
-                nombre: "aprendices_involucrados",
-                etiqueta: "Aprendices involucrados",
-                tipo: "text",
-                requerido: true,
-              },
+          ),
+          categoria(
+            "situacion_disciplinaria",
+            "Situación disciplinaria o de convivencia",
+            "Situación que involucra a aprendices de una ficha.",
+            [
+              selectorFichas(),
+              campo(
+                "aprendices_involucrados",
+                "Aprendices involucrados",
+                "checkbox-group",
+                {
+                  requerido: true,
+                  fuenteOpciones: "aprendices",
+                  dependeDe: "ficha",
+                  ancho: true,
+                },
+              ),
+              campo(
+                "descripcion_situacion",
+                "Descripción de la situación",
+                "textarea",
+                { requerido: true, ancho: true },
+              ),
             ],
-          },
-          {
-            id: "accidente_emergencia",
-            nombre: "Accidente o emergencia en formación",
-            descripcion: "Ficha, ambiente y aprendices involucrados.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "accidente_emergencia",
+            "Accidente o emergencia en formación",
+            "Accidente o emergencia ocurrida durante la formación.",
+            [
+              selectorFichas(),
+              campo("sede", "Sede", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "ambiente",
-                etiqueta: "Ambiente",
-                tipo: "text",
-                requerido: true,
-              },
-              {
-                nombre: "aprendices_involucrados",
-                etiqueta: "Aprendices involucrados",
-                tipo: "text",
-                requerido: true,
-              },
+                fuenteOpciones: "sedes",
+              }),
+              selectorAmbiente(),
+              campo(
+                "aprendices_involucrados",
+                "Aprendices involucrados",
+                "checkbox-group",
+                {
+                  requerido: true,
+                  fuenteOpciones: "aprendices",
+                  dependeDe: "ficha",
+                  ancho: true,
+                },
+              ),
+              campo(
+                "descripcion_ocurrido",
+                "Descripción de lo ocurrido",
+                "textarea",
+                { requerido: true, ancho: true },
+              ),
             ],
-          },
+          ),
         ],
       },
       {
         id: "recursos_formacion",
         nombre: "Recursos para la formación",
         descripcion:
-          "categorias relacionadas con materiales, plataformas, conectividad o fallas de recursos necesarios para la formación.",
+          "Faltantes o fallas en recursos, plataformas y conectividad.",
         campos_independientes: [],
         categorias: [
-          {
-            id: "falta_materiales",
-            nombre: "Falta de materiales o insumos",
-            descripcion: "Ficha y recurso faltante.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          categoria(
+            "falta_materiales",
+            "Falta de materiales o insumos",
+            "Reporte de recursos necesarios que no están disponibles.",
+            [
+              selectorFichas(),
+              campo("recurso_faltante", "Recurso faltante", "text", {
                 requerido: true,
-              },
-              {
-                nombre: "recurso_faltante",
-                etiqueta: "Recurso faltante",
-                tipo: "text",
-                requerido: true,
-              },
+              }),
+              campo("cantidad_requerida", "Cantidad requerida", "number", {
+                min: 1,
+              }),
+              campo(
+                "descripcion_necesidad",
+                "Descripción o necesidad",
+                "textarea",
+                { requerido: true, ancho: true },
+              ),
             ],
-          },
-          {
-            id: "falla_plataforma",
-            nombre: "Falla de plataforma o conectividad",
-            descripcion: "Ficha y plataforma afectada.",
-            campos: [
-              {
-                nombre: "ficha",
-                etiqueta: "Ficha",
-                tipo: "text",
+          ),
+          categoria(
+            "falla_plataforma",
+            "Falla de plataforma o conectividad",
+            "Falla que afecta plataformas o conectividad.",
+            [
+              selectorFichas(),
+              campo("plataforma_afectada", "Plataforma afectada", "select", {
                 requerido: true,
-              },
-              {
-                nombre: "plataforma_afectada",
-                etiqueta: "Plataforma afectada",
-                tipo: "text",
+                opciones: opciones(
+                  "Plataforma LMS",
+                  "Sistema de información institucional",
+                  "Internet / conectividad",
+                  "Otra plataforma",
+                ),
+              }),
+              campo("otra_plataforma", "Especifica la plataforma", "text", {
                 requerido: true,
-              },
+                visibleCuando: { campo: "plataforma_afectada", valor: "4" },
+              }),
+              campo(
+                "descripcion_falla",
+                "Descripción de la falla",
+                "textarea",
+                { requerido: true, ancho: true },
+              ),
             ],
-          },
+          ),
         ],
+      },
+      {
+        id: "otro",
+        nombre: "Otro",
+        descripcion:
+          "Novedad que no corresponde a ninguno de los tipos anteriores.",
+        requiereCategoria: false,
+        campos_independientes: camposComunesRegistro,
+        categorias: [],
       },
     ],
   },
 ];
-
-export const datosMock = {
-  fichas: ["2445001", "2445002", "2445003", "2445004"],
-  ambientes: ["Aula 101", "Aula 202", "Laboratorio 1", "Sala de cómputo"],
-  instructores: ["Ana García", "Luis Pérez", "Marta Díaz", "Camilo Torres"],
-  aprendices: ["Aprendiz 1", "Aprendiz 2", "Aprendiz 3", "Aprendiz 4"],
-  horarios: ["07:00 - 11:00", "09:00 - 13:00", "13:00 - 17:00"],
-  plataformas: ["Plataforma SENA", "Teams", "Zoom", "Google Meet"],
-};

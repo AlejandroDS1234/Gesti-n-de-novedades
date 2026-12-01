@@ -15,7 +15,7 @@ export default function NuevaNovedad() {
       <SelectorFormularioNovedad />
 
       <div className="info-banner">
-        Esta versión usa datos de prueba del frontend para visualizar y validar los formularios sin depender del backend.
+        Los selectores consultan sedes, ambientes y fichas asociadas al instructor en rutas de prueba con datos ficticios. El botón valida el formulario en el navegador; todavía no guarda novedades.
       </div>
     </section>
   );

@@ -35,6 +35,7 @@ def ejecutar_consulta(
                 resultados = cursor.fetchall()
             return resultados
 
+
 def ejecutar_transaccion(consultas: list[tuple[str, tuple]]) -> None:
     """
     Ejecuta varias consultas SQL dentro de una única transacción.

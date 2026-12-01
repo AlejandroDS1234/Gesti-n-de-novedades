@@ -1,94 +1,172 @@
-import { useState } from "react";
-import { CampoFormulario, FormularioNovedad } from "./componentes_comunes";
-import { catalogoTiposNovedad } from "./catalogo_tipos_novedades";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSesion } from "../../../api/sesion";
+import {
+  CampoFormulario,
+  CampoSoporte,
+  FormularioNovedad,
+  type ValoresFormulario,
+} from "./componentes_comunes";
+import {
+  catalogoTiposNovedad,
+  type CampoNovedad,
+} from "./catalogo_tipos_novedades";
 
 export default function SelectorFormularioNovedad() {
-  const { data: id_rol } = useSesion(["id_rol"])
-  const tipoInicial = {
-    id: "-1",
-    nombre: "Ingrese...",
-    descripcion:
-      "Ingresa un tipo de novedad",
-    campos_independientes: [],
-    categorias: []
-  };
-  const categoriaInicial = {
-    id: "-1",
-    nombre: "Elegir...",
-    descripcion:
-      "Ingrese una categoria de la novedad",
-    campos: []
+  const sesion = useSesion(["id_rol", "identi_user"]);
+  const rolId = String(sesion.data?.data?.id_rol ?? "");
+  const idPersona = String(sesion.data?.data?.identi_user ?? "");
+  const tiposRol = catalogoTiposNovedad.find((rol) => rol.id === rolId);
+  const [tipoId, setTipoId] = useState("");
+  const [categoriaId, setCategoriaId] = useState("");
+  const [valores, setValores] = useState<ValoresFormulario>({});
+  const [mensajeValidacion, setMensajeValidacion] = useState("");
+
+  const tipoActual = tiposRol?.Tipos_novedad.find((tipo) => tipo.id === tipoId);
+  const requiereCategoria = Boolean(tipoActual && tipoActual.requiereCategoria !== false && tipoActual.categorias.length > 0);
+  const categoriaActual = tipoActual?.categorias.find((categoria) => categoria.id === categoriaId);
+  const formularioActivo = Boolean(tipoActual && (!requiereCategoria || categoriaActual));
+  const camposActuales = useMemo(() => [
+    ...(tipoActual?.campos_independientes ?? []),
+    ...(categoriaActual?.campos ?? []),
+  ], [tipoActual, categoriaActual]);
+
+  useEffect(() => {
+    if (idPersona) {
+      setValores((actuales) => ({ ...actuales, id_persona: idPersona }));
+    }
+  }, [idPersona]);
+
+  function limpiarFormulario() {
+    setValores(idPersona ? { id_persona: idPersona } : {});
+    setMensajeValidacion("");
   }
 
-  const [tipoId, setTipoId] = useState(tipoInicial.id);
-  const [novedadId, setNovedadId] = useState(null);
+  function cambiarCampo(nombre: string, valor: string | string[]) {
+    setMensajeValidacion("");
+    setValores((actuales) => {
+      const siguientes = { ...actuales, [nombre]: valor };
+      const invalidados = new Set<string>([nombre]);
 
-  const TiposRol = catalogoTiposNovedad.find((tipo) => tipo.id === `${id_rol?.data.id_rol}`);
-  const tipoActual =
-    TiposRol?.Tipos_novedad.find((tipo) => tipo.id === tipoId) ?? tipoInicial;
-  const categoriaActual =
-    novedadId?
-    tipoActual?.categorias.find((novedad) => novedad.id === novedadId) ?? categoriaInicial : null;
+      // Vacía descendientes al cambiar la selección de la que dependen:
+      // persona -> fichas, ficha -> aprendices y sede -> ambientes.
+      let huboCambios = true;
+      while (huboCambios) {
+        huboCambios = false;
+        camposActuales.forEach((campo) => {
+          const dependeDeValorCambiado = campo.dependeDe && invalidados.has(campo.dependeDe);
+          const quedaOculto = campo.visibleCuando &&
+            invalidados.has(campo.visibleCuando.campo) &&
+            siguientes[campo.visibleCuando.campo] !== campo.visibleCuando.valor;
+          if ((dependeDeValorCambiado || quedaOculto) && !invalidados.has(campo.nombre)) {
+            invalidados.add(campo.nombre);
+            huboCambios = true;
+          }
+        });
+      }
+
+      invalidados.forEach((nombreInvalidado) => {
+        if (nombreInvalidado !== nombre) {
+          siguientes[nombreInvalidado] = camposActuales.find((campo) => campo.nombre === nombreInvalidado)?.tipo === "checkbox-group" ? [] : "";
+        }
+      });
+      return siguientes;
+    });
+  }
+
+  function validarFormulario(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (categoriaActual?.id === "adelanto_formacion" &&
+        String(valores.fecha_nueva ?? "") >= String(valores.fecha_original ?? "")) {
+      setMensajeValidacion("La nueva fecha debe ser anterior a la fecha original.");
+      return;
+    }
+    if (categoriaActual?.id === "cambio_ambiente" &&
+        valores.ambiente_original === valores.ambiente_nuevo) {
+      setMensajeValidacion("El ambiente nuevo debe ser diferente del ambiente original.");
+      return;
+    }
+    if (String(valores.registro_fecha_fin ?? "") < String(valores.registro_fecha_inicio ?? "")) {
+      setMensajeValidacion("La fecha de fin no puede ser anterior a la fecha de inicio.");
+      return;
+    }
+    setMensajeValidacion("El formulario de prueba cumple las validaciones del navegador y las reglas configuradas.");
+  }
+
+  if (sesion.isLoading) return <p className="muted">Cargando el perfil...</p>;
+  if (!tiposRol) return <p role="alert">No hay tipos de novedad configurados para tu rol.</p>;
 
   return (
-    <div className="notice-form">
+    <div>
       <div className="form-grid">
         <label className="field field-wide">
-          <p>
-            <span className="required">*</span> Tipo de novedad
-          </p>
+          <p><span className="required">*</span> Tipo de novedad</p>
           <select
             value={tipoId}
+            required
             onChange={(event) => {
-              const nuevaTipo = TiposRol?.Tipos_novedad.find((tipo) => tipo.id === event.target.value) ?? tipoInicial;
-              setTipoId(nuevaTipo.id);
-              setNovedadId(-1);
+              setTipoId(event.currentTarget.value);
+              setCategoriaId("");
+              limpiarFormulario();
             }}
           >
-            <option value={tipoInicial.id}>{tipoInicial.nombre}</option>
-            {TiposRol?.Tipos_novedad.map((categoria) => (
-              <option key={categoria.id} value={categoria.id}>
-                {categoria.nombre}
-              </option>
+            <option value="">Seleccionar tipo...</option>
+            {tiposRol.Tipos_novedad.map((tipo) => (
+              <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
             ))}
           </select>
         </label>
-        { tipoActual?.categorias.length > 0 && (
-        <label className="field field-wide">
-          <p>
-            <span className="required">*</span> Categoría o caso
-          </p>
-          <select
-            value={novedadId}
-            onChange={(event) => setNovedadId(event.target.value)}
+
+        {tipoActual && requiereCategoria && (
+          <label className="field field-wide">
+            <p><span className="required">*</span> Categoría o caso</p>
+            <select
+              value={categoriaId}
+              required
+              onChange={(event) => {
+                setCategoriaId(event.currentTarget.value);
+                limpiarFormulario();
+              }}
+            >
+              <option value="">Seleccionar categoría...</option>
+              {tipoActual.categorias.map((categoria) => (
+                <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      {formularioActivo && tipoActual && (
+        <>
+          <div className="info-banner">
+            <strong>{tipoActual.nombre}{categoriaActual ? ` · ${categoriaActual.nombre}` : ""}</strong>
+            {categoriaActual && <div>{categoriaActual.descripcion}</div>}
+          </div>
+
+          <FormularioNovedad
+            ariaLabel={`Formulario de novedad: ${tipoActual.nombre}${categoriaActual ? ` - ${categoriaActual.nombre}` : ""}`}
+            onSubmit={validarFormulario}
           >
-            {tipoActual?.categorias.map((novedad) => (
-              <option key={novedad.id} value={novedad.id}>
-                {novedad.nombre}
-              </option>
+            {camposActuales.map((campo) => (
+              <CampoFormulario
+                key={campo.nombre}
+                campo={campo}
+                valores={valores}
+                onChange={cambiarCampo}
+              />
             ))}
-            <option value={categoriaInicial.id}>
-              {categoriaInicial.nombre}
-            </option>
-          </select>
-        </label>)
-        }
-      </div>
 
-      <div className="info-banner" style={{ marginTop: 18 }}>
-        {tipoActual?.nombre}{categoriaActual?.id > 0 ? " · " + categoriaActual.nombre : ""}
-      </div>
-
-      <FormularioNovedad ariaLabel={`Formulario de novedad: ${tipoActual.nombre} - ${categoriaActual?.nombre ?? "Sin categoría"}`}>
-        {tipoActual?.campos_independientes.length > 0 && tipoActual?.campos_independientes.map((campo) => (
-          <CampoFormulario key={campo.nombre} campo={campo} />
-        ))}
-
-        {categoriaActual && categoriaActual.campos.map((campo) => (
-          <CampoFormulario key={campo.nombre} campo={campo} />
-        ))}
-      </FormularioNovedad>
+            <CampoSoporte
+              requerido={categoriaActual?.soporte === "obligatorio"}
+              tipoSoporte={categoriaActual?.tipoSoporte ?? "documento_imagen"}
+            />
+            <div className="field field-wide">
+              <button className="btn-primary" type="submit">Validar formulario de prueba</button>
+            </div>
+          </FormularioNovedad>
+          {mensajeValidacion && <div className="info-banner" role="status">{mensajeValidacion}</div>}
+        </>
+      )}
     </div>
   );
 }

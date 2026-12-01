@@ -223,6 +223,14 @@ select.tag { cursor: pointer; max-width: 130px; }
 .field-wide { grid-column: 1 / -1; }
 .field input, .field select, .field textarea, .filter-select { width: 100%; border: 1px solid var(--input-border); border-radius: 10px; background: var(--input-bg); color: var(--text); outline: none; }
 .field input, .field select { min-height: 44px; padding: 0 13px; }
+.field small { color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.4; }
+.field-checklist { display: grid; gap: 8px; }
+.field-checklist-option { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--input-border); border-radius: 9px; background: var(--input-bg); cursor: pointer; }
+.field-checklist-option input { flex: 0 0 18px; width: 18px; min-height: 18px; margin: 0; padding: 0; accent-color: var(--btn); }
+.field-checklist-all { border-color: var(--btn); font-weight: 700; }
+.field-checklist > small { padding-top: 2px; }
+fieldset.field { min-width: 0; margin: 0; padding: 0; border: 0; }
+fieldset.field legend { margin-bottom: 8px; padding: 0; color: var(--text); font-size: 13px; font-weight: 600; }
 .field textarea { min-height: 140px; padding: 13px; resize: vertical; line-height: 1.5; }
 .field input::placeholder, .field textarea::placeholder, .search-box input::placeholder, .top-search input::placeholder { color: var(--muted); }
 .field input:focus, .field select:focus, .field textarea:focus, .filter-select:focus { border-color: #2f6fd0; }
@@ -294,5 +302,38 @@ select.tag { cursor: pointer; max-width: 130px; }
   .panel-head { flex-wrap: wrap; }
 }
 
+
+.profile-details {
+  margin-top: 30px;
+}
+
+.profile-details h4 {
+  color: var(--text);
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+
+.profile-details .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.profile-details label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-details input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card-2);
+  color: var(--text);
+  outline: none;
+  cursor: default;
+}
 
 
