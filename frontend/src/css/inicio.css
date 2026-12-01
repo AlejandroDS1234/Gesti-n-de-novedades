@@ -295,4 +295,37 @@ select.tag { cursor: pointer; max-width: 130px; }
 }
 
 
+.profile-details {
+  margin-top: 30px;
+}
+
+.profile-details h4 {
+  color: var(--text);
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+
+.profile-details .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.profile-details label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-details input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card-2);
+  color: var(--text);
+  outline: none;
+  cursor: default;
+}
+
 
