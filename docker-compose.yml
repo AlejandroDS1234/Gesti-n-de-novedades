@@ -11,9 +11,14 @@ services:
       POSTGRES_HOST: ${POSTGRES_HOST}
       POSTGRES_PORT: ${POSTGRES_PORT}
       SECRET_KEY: ${SECRET_KEY}
+      MONGO_URI: ${MONGO_URI}
+      CARPETA_SOPORTES: ${CARPETA_SOPORTES}
     ports:
       - "8200:8200"
     restart: always
+    depends_on:
+      - database
+      - mongo
   frontend:
     build: ./frontend
     container_name: frontend
@@ -34,6 +39,12 @@ services:
     volumes:
       - ./database/db-init:/docker-entrypoint-initdb.d
       - db_data:/var/lib/postgresql
+  mongo:
+      image: mongo:latest
+      restart: always
+      volumes:
+        - mongo_data:/data/db
 volumes:
   db_data:
+  mongo_data:
   

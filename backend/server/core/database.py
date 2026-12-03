@@ -8,6 +8,7 @@ import psycopg2.extras
 from pymongo.errors import PyMongoError
 from werkzeug.utils import secure_filename
 from datetime import datetime
+from server.services.servicios_usuarios import existe_usuario
 
 
 def conectar():
@@ -88,10 +89,12 @@ def ejecutar_transaccion(consultas: list[tuple[str, tuple]]) -> None:
         conexion.commit()
 
     except Exception:
-        # Deshace las consultas que alcanzaron a ejecutarse en esta transacción.
+        # Deshace las consultas que alcanzaron
+        # a ejecutarse en esta transacción.
         conexion.rollback()
 
-        # Conserva el error original para que la ruta pueda responder o registrarlo.
+        # Conserva el error original
+        # para que la ruta pueda responder o registrarlo.
         raise
 
     finally:
@@ -102,7 +105,6 @@ def ejecutar_transaccion(consultas: list[tuple[str, tuple]]) -> None:
 # Conexión Mongo DB
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
-
 cliente_mongo = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
 db_mongo = cliente_mongo["Gestion_novedades"]
 coleccion_novedades = db_mongo["novedades"]
@@ -125,22 +127,11 @@ def _a_object_id(id_novedad):
         return None
 
 
-def _existe_usuario(identi_user):
-    resultado = ejecutar_consulta(
-        """SELECT identi_user FROM usuarios WHERE identi_user = %s
-        """,
-        (str(identi_user),),
-        "one",
-    )
-
-    return resultado is not None
-
-
 # Soportes
-CARPETA_SOPORTES = os.path.join("static", "uploads", "novedades")
+CARPETA_SOPORTES = os.getenv("CARPETA_SOPORTES", "./static/uploads/novedades")
 os.makedirs(CARPETA_SOPORTES, exist_ok=True)
 tipos_archivos = {"pdf", "png", "jpg", "jpeg", "doc", "docx", "xls", "xlsx"}
-Tamano_maximo = 10 * 1024 * 1024  ## 10 MB
+Tamano_maximo = 10 * 1024 * 1024  # 10 MB
 estado_enviada, estado_revision, estado_respondida, estado_cerrada = 1, 2, 3, 4
 verificar_mongodb()
 
@@ -161,7 +152,7 @@ def crear_indices():
 
 
 def _serializar(doc):
-    ##Convierte ObjectId a str para poder devolver JSON
+    # Convierte ObjectId a str para poder devolver JSON
     if doc is None:
         return None
     doc["_id"] = str(doc["_id"])
@@ -216,20 +207,6 @@ def agregar_soporte(id_novedad, archivo):
     return resultado.modified_count == 1
 
 
-def _existe_usuario(identi_user):
-    resultado = ejecutar_consulta(
-        """
-        SELECT identi_user
-        FROM usuarios
-        WHERE identi_user = %s
-        """,
-        (str(identi_user),),
-        "one",
-    )
-
-    return resultado is not None
-
-
 def guardar_novedad(
     identi_user,
     id_tipo_novedad,
@@ -247,7 +224,7 @@ def guardar_novedad(
     destinatarios = [str(d) for d in (destinatarios or [])]
 
     # Validaciones contra PostgreSQL
-    if not _existe_usuario(identi_user):
+    if not existe_usuario(identi_user):
         return None
     tipo = ejecutar_consulta(
         "SELECT id_tipo_novedad FROM tipo_novedad WHERE id_tipo_novedad = %s",
@@ -282,14 +259,19 @@ def guardar_novedad(
         "respuestas": [],
         "soportes": soportes,
         "historial_estados": [
-            {"estado": estado_enviada, "fecha": ahora, "identi_user": str(identi_user)}
+            {
+                "estado": estado_enviada,
+                "fecha": ahora,
+                "identi_user": str(identi_user),
+            }
         ],
     }
     return str(coleccion_novedades.insert_one(documento).inserted_id)
 
 
 def marcar_como_leida(id_novedad, identi_user):
-    """Marca como leída solo para ese destinatario. Devuelve True si cambió algo."""
+    """Marca como leída solo para ese destinatario.
+    Devuelve True si cambió algo."""
     oid = _a_object_id(id_novedad)
     if oid is None:
         return False
@@ -312,7 +294,7 @@ def marcar_como_leida(id_novedad, identi_user):
 
 def agregar_respuesta(id_novedad, identi_user, mensaje, archivos=None):
     oid = _a_object_id(id_novedad)
-    if oid is None or not _existe_usuario(identi_user):
+    if oid is None or not existe_usuario(identi_user):
         return False
     respuesta = {
         "id_respuesta": uuid.uuid4().hex,
@@ -357,7 +339,8 @@ def cambiar_estado(id_novedad, nuevo_estado, identi_user):
 
 
 def eliminar_novedad(id_novedad):
-    """Borrado real. Recomendado: usar cambiar_estado(..., ESTADO_CERRADA) en su lugar."""
+    """Borrado real. Recomendado:
+    usar cambiar_estado(..., ESTADO_CERRADA) en su lugar."""
     oid = _a_object_id(id_novedad)
     if oid is None:
         return False

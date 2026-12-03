@@ -1,12 +1,16 @@
 ﻿export type OpcionCampo = { id: string; nombre: string };
 
-export type FuenteOpciones =
-  | "sedes"
-  | "ambientes"
-  | "fichas"
-  | "personas_relacionadas"
-  | "aprendices"
-  | "plataformas";
+/** Reglas compartidas por el hook de consulta y el control que muestra las opciones. */
+export const fuentesOpciones = {
+  sedes: { requierePadre: false, nombrePadre: undefined },
+  ambientes: { requierePadre: true, nombrePadre: "la sede" },
+  fichas: { requierePadre: true, nombrePadre: "la persona" },
+  personas_relacionadas: { requierePadre: true, nombrePadre: "la persona" },
+  aprendices: { requierePadre: true, nombrePadre: "la ficha" },
+  competencias: { requierePadre: false, nombrePadre: undefined },
+} as const;
+
+export type FuenteOpciones = keyof typeof fuentesOpciones;
 
 export type CampoNovedad = {
   nombre: string;
@@ -87,26 +91,26 @@ const categoria = (
 
 const selectorFichas = (multiple = false): CampoNovedad =>
   campo(
-    multiple ? "fichas_afectadas" : "ficha",
+    multiple ? "ficha_ids" : "ficha_id",
     multiple ? "Fichas afectadas" : "Ficha",
     multiple ? "checkbox-group" : "select",
     {
       requerido: true,
       fuenteOpciones: "fichas",
-      dependeDe: "id_persona",
+      dependeDe: "persona_id",
       permitirTodas: multiple,
       ancho: multiple,
     },
   );
 
 const selectorAmbiente = (
-  nombre = "ambiente",
+  nombre = "ambiente_id",
   etiqueta = "Ambiente",
 ): CampoNovedad =>
   campo(nombre, etiqueta, "select", {
     requerido: true,
     fuenteOpciones: "ambientes",
-    dependeDe: "sede",
+    dependeDe: "sede_id",
   });
 
 function tipoPersonal(): CategoriaTipoNovedad {
@@ -136,16 +140,16 @@ function tipoPersonal(): CategoriaTipoNovedad {
             ancho: true,
             maxLength: 1000,
           }),
-          campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+          campo("fecha_inicio", "Fecha de inicio", "date", {
             requerido: true,
           }),
-          campo("registro_hora_inicio", "Hora de inicio", "time", {
+          campo("hora_inicio", "Hora de inicio", "time", {
             requerido: true,
           }),
-          campo("registro_fecha_fin", "Fecha de fin", "date", {
+          campo("fecha_fin", "Fecha de fin", "date", {
             requerido: true,
           }),
-          campo("registro_hora_fin", "Hora de fin", "time", {
+          campo("hora_fin", "Hora de fin", "time", {
             requerido: true,
           }),
         ],
@@ -159,7 +163,7 @@ function tipoPersonal(): CategoriaTipoNovedad {
             requerido: true,
             opciones: opciones("Llegada tarde", "Salida anticipada"),
           }),
-          campo("registro_fecha", "Fecha en que ocurrió", "date", {
+          campo("fecha_evento", "Fecha en que ocurrió", "date", {
             requerido: true,
           }),
           campo("motivo", "Motivo", "textarea", {
@@ -181,20 +185,20 @@ function tipoAmbiente(): CategoriaTipoNovedad {
     descripcion:
       "Reporte de daños o situaciones relacionadas con un ambiente de formación.",
     campos_independientes: [
-      campo("sede", "Sede", "select", {
+      campo("sede_id", "Sede", "select", {
         requerido: true,
         fuenteOpciones: "sedes",
       }),
       selectorAmbiente(),
-      campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+      campo("fecha_inicio", "Fecha de inicio", "date", {
         requerido: true,
       }),
-      campo("registro_hora_inicio", "Hora de inicio", "time", {
+      campo("hora_inicio", "Hora de inicio", "time", {
         requerido: true,
       }),
-      campo("registro_fecha_fin", "Fecha de fin", "date", { requerido: true }),
-      campo("registro_hora_fin", "Hora de fin", "time", { requerido: true }),
-      campo("registro_descripcion", "Descripción", "textarea", {
+      campo("fecha_fin", "Fecha de fin", "date", { requerido: true }),
+      campo("hora_fin", "Hora de fin", "time", { requerido: true }),
+      campo("descripcion", "Descripción", "textarea", {
         requerido: true,
         ancho: true,
         minLength: 10,
@@ -266,13 +270,13 @@ const tiposPersonalesYAmbiente = [tipoPersonal(), tipoAmbiente()];
 
 /** Campos comunes al registro; se dibujan fuera de tipos y categorías. */
 export const camposComunesRegistro: CampoNovedad[] = [
-  campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+  campo("fecha_inicio", "Fecha de inicio", "date", {
     requerido: true,
   }),
-  campo("registro_hora_inicio", "Hora de inicio", "time", { requerido: true }),
-  campo("registro_fecha_fin", "Fecha de fin", "date", { requerido: true }),
-  campo("registro_hora_fin", "Hora de fin", "time", { requerido: true }),
-  campo("registro_descripcion", "Descripción", "textarea", {
+  campo("hora_inicio", "Hora de inicio", "time", { requerido: true }),
+  campo("fecha_fin", "Fecha de fin", "date", { requerido: true }),
+  campo("hora_fin", "Hora de fin", "time", { requerido: true }),
+  campo("descripcion", "Descripción", "textarea", {
     requerido: true,
     ancho: true,
     minLength: 10,
@@ -318,12 +322,12 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("fecha_cambio", "Fecha del cambio", "date", {
                 requerido: true,
               }),
-              campo("sede", "Sede", "select", {
+              campo("sede_id", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
-              selectorAmbiente("ambiente_original", "Ambiente original"),
-              selectorAmbiente("ambiente_nuevo", "Ambiente nuevo"),
+              selectorAmbiente("ambiente_original_id", "Ambiente original"),
+              selectorAmbiente("ambiente_nuevo_id", "Ambiente nuevo"),
               campo("motivo", "Motivo", "textarea", {
                 requerido: true,
                 ancho: true,
@@ -371,7 +375,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo("hora_fin", "Hora de fin", "time", { requerido: true }),
-              campo("sede", "Sede", "select", {
+              campo("sede_id", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
@@ -396,7 +400,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo("hora_fin", "Hora de fin", "time", { requerido: true }),
-              campo("sede", "Sede", "select", {
+              campo("sede_id", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
@@ -508,7 +512,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
                 opciones: opciones("Llegada tarde", "Salida anticipada"),
               }),
-              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+              campo("fecha_evento", "Fecha en que ocurrió", "date", {
                 requerido: true,
               }),
               campo("hora_prevista", "Hora prevista", "time", {
@@ -527,7 +531,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "Rango durante el que el instructor podrá atender la formación.",
             [
               selectorFichas(),
-              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+              campo("fecha_evento", "Fecha en que ocurrió", "date", {
                 requerido: true,
               }),
               campo(
@@ -558,10 +562,10 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
                 min: 1,
               }),
-              campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+              campo("fecha_inicio", "Fecha de inicio", "date", {
                 requerido: true,
               }),
-              campo("registro_fecha_fin", "Fecha de fin", "date", {
+              campo("fecha_fin", "Fecha de fin", "date", {
                 requerido: true,
               }),
               campo("descripcion", "Descripción", "textarea", {
@@ -586,16 +590,16 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
                 visibleCuando: { campo: "tipo_permiso", valor: "4" },
               }),
-              campo("registro_fecha_inicio", "Fecha de inicio", "date", {
+              campo("fecha_inicio", "Fecha de inicio", "date", {
                 requerido: true,
               }),
-              campo("registro_hora_inicio", "Hora de inicio", "time", {
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
               }),
-              campo("registro_fecha_fin", "Fecha de fin", "date", {
+              campo("fecha_fin", "Fecha de fin", "date", {
                 requerido: true,
               }),
-              campo("registro_hora_fin", "Hora de fin", "time", {
+              campo("hora_fin", "Hora de fin", "time", {
                 requerido: true,
               }),
               campo("motivo_detalle", "Motivo o detalle", "textarea", {
@@ -619,13 +623,13 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 { requerido: true },
               ),
               campo("lugar", "Lugar de la actividad", "text"),
-              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+              campo("fecha_evento", "Fecha en que ocurrió", "date", {
                 requerido: true,
               }),
-              campo("registro_hora_inicio", "Hora de inicio", "time", {
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
               }),
-              campo("registro_hora_fin", "Hora de fin", "time", {
+              campo("hora_fin", "Hora de fin", "time", {
                 requerido: true,
               }),
               campo("descripcion", "Descripción", "textarea", {
@@ -662,13 +666,13 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 "textarea",
                 { requerido: true, ancho: true },
               ),
-              campo("registro_fecha", "Fecha en que ocurrió", "date", {
+              campo("fecha_evento", "Fecha en que ocurrió", "date", {
                 requerido: true,
               }),
-              campo("registro_hora_inicio", "Hora de inicio", "time", {
+              campo("hora_inicio", "Hora de inicio", "time", {
                 requerido: true,
               }),
-              campo("registro_hora_fin", "Hora de fin", "time", {
+              campo("hora_fin", "Hora de fin", "time", {
                 requerido: true,
               }),
             ],
@@ -700,13 +704,18 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo(
-                "competencia_resultado",
+                "competencia_id",
                 "Competencia o resultado de aprendizaje",
-                "text",
-                { requerido: true, ancho: true },
+                "select",
+                {
+                  requerido: true,
+                  ancho: true,
+                  fuenteOpciones: "competencias",
+                },
               ),
-              campo("observaciones", "Observaciones", "textarea", {
+              campo("motivo", "Motivo", "textarea", {
                 ancho: true,
+                requerido: true,
               }),
             ],
           ),
@@ -726,20 +735,20 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo(
-                "instructor_reemplazante",
+                "instructor_reemplazante_id",
                 "Instructor reemplazante",
                 "select",
                 {
                   requerido: true,
                   fuenteOpciones: "personas_relacionadas",
-                  dependeDe: "id_persona",
+                  dependeDe: "persona_id",
                 },
               ),
               campo(
                 "motivo_observaciones",
-                "Motivo u observaciones",
+                "Motivo y observaciones",
                 "textarea",
-                { ancho: true },
+                { ancho: true, requerido: true },
               ),
             ],
           ),
@@ -748,10 +757,10 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "Intercambio de sesiones entre instructores",
             "Intercambio de dos sesiones entre instructores.",
             [
-              campo("ficha_propia", "Ficha propia", "select", {
+              campo("ficha_propia_id", "Ficha propia", "select", {
                 requerido: true,
                 fuenteOpciones: "fichas",
-                dependeDe: "id_persona",
+                dependeDe: "persona_id",
               }),
               campo("fecha_sesion_propia", "Fecha de mi sesión", "date", {
                 requerido: true,
@@ -769,19 +778,19 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 { requerido: true },
               ),
               campo(
-                "instructor_intercambio",
+                "instructor_intercambio_id",
                 "Instructor con quien intercambio",
                 "select",
                 {
                   requerido: true,
                   fuenteOpciones: "personas_relacionadas",
-                  dependeDe: "id_persona",
+                  dependeDe: "persona_id",
                 },
               ),
-              campo("ficha_otro", "Ficha del otro instructor", "select", {
+              campo("ficha_otro_id", "Ficha del otro instructor", "select", {
                 requerido: true,
                 fuenteOpciones: "fichas",
-                dependeDe: "instructor_intercambio",
+                dependeDe: "instructor_intercambio_id",
               }),
               campo(
                 "fecha_sesion_intercambiada",
@@ -801,9 +810,15 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 "time",
                 { requerido: true },
               ),
-              campo("observaciones", "Observaciones", "textarea", {
-                ancho: true,
-              }),
+              campo(
+                "motivo_observaciones",
+                "Motivo y observaciones",
+                "textarea",
+                {
+                  ancho: true,
+                  requerido: true,
+                },
+              ),
             ],
           ),
         ],
@@ -821,19 +836,14 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "Reporte de inasistencia de varios aprendices.",
             [
               selectorFichas(),
-              campo("fecha", "Fecha", "date", { requerido: true }),
+              campo("fecha_evento", "Fecha", "date", { requerido: true }),
               campo(
                 "cantidad_aprendices",
                 "Cantidad de aprendices ausentes",
                 "number",
                 { requerido: true, min: 1 },
               ),
-              campo(
-                "motivo_observaciones",
-                "Motivo u observaciones",
-                "textarea",
-                { ancho: true },
-              ),
+              campo("motivo", "Posible motivo", "textarea", { ancho: true }),
             ],
           ),
           categoria(
@@ -842,15 +852,18 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "Situación que involucra a aprendices de una ficha.",
             [
               selectorFichas(),
+              campo("fecha_evento", "Fecha", "date", { requerido: true }),
+              campo("hora_evento", "Hora en que ocurrió", "time", { requerido: true }),
               campo(
-                "aprendices_involucrados",
+                "aprendiz_ids",
                 "Aprendices involucrados",
                 "checkbox-group",
                 {
                   requerido: true,
                   fuenteOpciones: "aprendices",
-                  dependeDe: "ficha",
+                  dependeDe: "ficha_id",
                   ancho: true,
+                  permitirTodas: true,
                 },
               ),
               campo(
@@ -867,19 +880,21 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "Accidente o emergencia ocurrida durante la formación.",
             [
               selectorFichas(),
-              campo("sede", "Sede", "select", {
+              campo("sede_id", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
               selectorAmbiente(),
+              campo("fecha_evento", "Fecha", "date", { requerido: true }),
+              campo("hora_evento", "Hora en que ocurrió", "time", { requerido: true }),
               campo(
-                "aprendices_involucrados",
+                "aprendiz_ids",
                 "Aprendices involucrados",
                 "checkbox-group",
                 {
                   requerido: true,
                   fuenteOpciones: "aprendices",
-                  dependeDe: "ficha",
+                  dependeDe: "ficha_id",
                   ancho: true,
                 },
               ),
@@ -912,6 +927,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("cantidad_requerida", "Cantidad requerida", "number", {
                 min: 1,
               }),
+              campo("fecha_evento", "Fecha", "date", { requerido: true }),
               campo(
                 "descripcion_necesidad",
                 "Descripción o necesidad",
@@ -926,19 +942,11 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "Falla que afecta plataformas o conectividad.",
             [
               selectorFichas(),
-              campo("plataforma_afectada", "Plataforma afectada", "select", {
+              campo("plataforma_afectada", "Plataforma afectada", "text", {
                 requerido: true,
-                opciones: opciones(
-                  "Plataforma LMS",
-                  "Sistema de información institucional",
-                  "Internet / conectividad",
-                  "Otra plataforma",
-                ),
               }),
-              campo("otra_plataforma", "Especifica la plataforma", "text", {
-                requerido: true,
-                visibleCuando: { campo: "plataforma_afectada", valor: "4" },
-              }),
+              campo("fecha_evento", "Fecha", "date", { requerido: true }),
+              campo("hora_evento", "Hora en que ocurrió", "time", { requerido: true }),
               campo(
                 "descripcion_falla",
                 "Descripción de la falla",

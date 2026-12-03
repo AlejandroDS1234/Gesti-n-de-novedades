@@ -14,16 +14,16 @@ import {
 export default function SelectorFormularioNovedad() {
   const sesion = useSesion(["id_rol", "identi_user"]);
   const rolId = String(sesion.data?.data?.id_rol ?? "");
-  const idPersona = String(sesion.data?.data?.identi_user ?? "");
+  const personaId = String(sesion.data?.data?.identi_user ?? "");
   const tiposRol = catalogoTiposNovedad.find((rol) => rol.id === rolId);
-  const [tipoId, setTipoId] = useState("");
-  const [categoriaId, setCategoriaId] = useState("");
+  const [tipoCodigo, setTipoCodigo] = useState("");
+  const [categoriaCodigo, setCategoriaCodigo] = useState("");
   const [valores, setValores] = useState<ValoresFormulario>({});
   const [mensajeValidacion, setMensajeValidacion] = useState("");
 
-  const tipoActual = tiposRol?.Tipos_novedad.find((tipo) => tipo.id === tipoId);
+  const tipoActual = tiposRol?.Tipos_novedad.find((tipo) => tipo.id === tipoCodigo);
   const requiereCategoria = Boolean(tipoActual && tipoActual.requiereCategoria !== false && tipoActual.categorias.length > 0);
-  const categoriaActual = tipoActual?.categorias.find((categoria) => categoria.id === categoriaId);
+  const categoriaActual = tipoActual?.categorias.find((categoria) => categoria.id === categoriaCodigo);
   const formularioActivo = Boolean(tipoActual && (!requiereCategoria || categoriaActual));
   const camposActuales = useMemo(() => [
     ...(tipoActual?.campos_independientes ?? []),
@@ -31,13 +31,13 @@ export default function SelectorFormularioNovedad() {
   ], [tipoActual, categoriaActual]);
 
   useEffect(() => {
-    if (idPersona) {
-      setValores((actuales) => ({ ...actuales, id_persona: idPersona }));
+    if (personaId) {
+      setValores((actuales) => ({ ...actuales, persona_id: personaId }));
     }
-  }, [idPersona]);
+  }, [personaId]);
 
   function limpiarFormulario() {
-    setValores(idPersona ? { id_persona: idPersona } : {});
+    setValores(personaId ? { persona_id: personaId } : {});
     setMensajeValidacion("");
   }
 
@@ -81,11 +81,11 @@ export default function SelectorFormularioNovedad() {
       return;
     }
     if (categoriaActual?.id === "cambio_ambiente" &&
-        valores.ambiente_original === valores.ambiente_nuevo) {
+        valores.ambiente_original_id === valores.ambiente_nuevo_id) {
       setMensajeValidacion("El ambiente nuevo debe ser diferente del ambiente original.");
       return;
     }
-    if (String(valores.registro_fecha_fin ?? "") < String(valores.registro_fecha_inicio ?? "")) {
+    if (String(valores.fecha_fin ?? "") < String(valores.fecha_inicio ?? "")) {
       setMensajeValidacion("La fecha de fin no puede ser anterior a la fecha de inicio.");
       return;
     }
@@ -101,11 +101,11 @@ export default function SelectorFormularioNovedad() {
         <label className="field field-wide">
           <p><span className="required">*</span> Tipo de novedad</p>
           <select
-            value={tipoId}
+            value={tipoCodigo}
             required
             onChange={(event) => {
-              setTipoId(event.currentTarget.value);
-              setCategoriaId("");
+              setTipoCodigo(event.currentTarget.value);
+              setCategoriaCodigo("");
               limpiarFormulario();
             }}
           >
@@ -120,10 +120,10 @@ export default function SelectorFormularioNovedad() {
           <label className="field field-wide">
             <p><span className="required">*</span> Categoría o caso</p>
             <select
-              value={categoriaId}
+              value={categoriaCodigo}
               required
               onChange={(event) => {
-                setCategoriaId(event.currentTarget.value);
+                setCategoriaCodigo(event.currentTarget.value);
                 limpiarFormulario();
               }}
             >

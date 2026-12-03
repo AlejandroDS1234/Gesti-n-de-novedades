@@ -3,6 +3,7 @@ import type {
   FuenteOpciones,
   OpcionCampo,
 } from "../pages/registrar_novedad/formularios/catalogo_tipos_novedades";
+import { fuentesOpciones } from "../pages/registrar_novedad/formularios/catalogo_tipos_novedades";
 
 type RespuestaOpciones = {
   success: boolean;
@@ -21,7 +22,6 @@ async function consultarOpciones(
   if (!response.ok || !body.success || !body.data) {
     throw new Error(body.message ?? "No se pudieron cargar las opciones.");
   }
-  console.log(body.data);
   return body.data;
 }
 
@@ -30,11 +30,15 @@ export function useOpcionesNovedad(
   fuente: FuenteOpciones | undefined,
   padreId?: string,
 ) {
-  const fuenteSinPadre = fuente === "sedes" || fuente === "plataformas";
+  const configuracion = fuente ? fuentesOpciones[fuente] : undefined;
+
   return useQuery({
     queryKey: ["opciones-novedad-prueba", fuente, padreId],
-    queryFn: () => consultarOpciones(fuente!, padreId),
-    enabled: Boolean(fuente) && (fuenteSinPadre || Boolean(padreId)),
+    queryFn: () => {
+      if (!fuente) throw new Error("No se indicó la fuente de opciones.");
+      return consultarOpciones(fuente, padreId);
+    },
+    enabled: Boolean(fuente) && (!configuracion?.requierePadre || Boolean(padreId)),
     staleTime: 60_000,
   });
 }

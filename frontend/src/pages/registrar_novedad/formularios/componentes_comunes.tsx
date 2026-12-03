@@ -1,6 +1,11 @@
 import type { FormEvent, ReactNode } from "react";
 import { useOpcionesNovedad } from "../../../api/opciones_novedades_prueba";
-import type { CampoNovedad, FuenteOpciones, OpcionCampo } from "./catalogo_tipos_novedades";
+import {
+  fuentesOpciones,
+  type CampoNovedad,
+  type FuenteOpciones,
+  type OpcionCampo,
+} from "./catalogo_tipos_novedades";
 
 export type ValoresFormulario = Record<string, string | string[]>;
 
@@ -35,10 +40,9 @@ function ControlDinamico({
 }) {
   const consulta = useOpcionesNovedad(fuente, padreId);
   const opciones = consulta.data ?? [];
-  const requierePadre = fuente !== "sedes" && fuente !== "plataformas";
-  const nombrePadre = campo.dependeDe === "sede"
-    ? "la sede"
-    : "la ficha";
+  const configuracion = fuentesOpciones[fuente];
+  const requierePadre = configuracion.requierePadre;
+  const nombrePadre = configuracion.nombrePadre ?? "el elemento relacionado";
 
   if (campo.tipo === "checkbox-group") {
     const seleccionados = Array.isArray(value) ? value : [];
