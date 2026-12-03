@@ -70,6 +70,7 @@ export default function Usuarios({ go }) {
           <option value="aprendiz">Aprendices</option>
           <option value="instructor">Instructores</option>
           <option value="coordinador">Coordinadores</option>
+          <option value="administrador">Administradores</option>
         </select>
         <select value={estado} onChange={cambia(setEstado)} aria-label="Filtrar por estado">
           <option value="todos">Todos los estados</option>

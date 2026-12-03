@@ -1,19 +1,9 @@
-// Capa de datos del módulo administrativo.
-//
-// USE_MOCK = true  -> las pantallas funcionan con datos de ejemplo (sin backend).
-// USE_MOCK = false -> llama al backend Flask. Los endpoints de abajo son una
-//                     propuesta: ajústalos a los que defina el equipo de backend.
-//
-//   GET  /admin/resumen            -> resumen del tablero
-//   GET  /admin/usuarios           -> lista de usuarios
-//   GET  /admin/usuarios/:id       -> detalle de un usuario
-//   POST /admin/usuarios           -> crear usuario
-//   PUT  /admin/usuarios/:id       -> editar usuario
-//   POST /admin/usuarios/carga     -> carga masiva (multipart, campo "archivo")
+// La lista y el detalle consultan la base de datos. USE_MOCK sigue activo
+// para las otras pantallas administrativas que aún usan datos de ejemplo.
 
 export const USE_MOCK = true;
 
-const BASE = import.meta.env?.VITE_API_URL ?? "http://localhost:8200";
+const BASE = import.meta.env?.VITE_API_URL ?? "";
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
 async function http(path, options = {}) {
@@ -21,7 +11,8 @@ async function http(path, options = {}) {
   if (!res.ok) {
     let mensaje = `Error ${res.status}`;
     try {
-      mensaje = (await res.json()).mensaje || mensaje;
+      const cuerpo = await res.json();
+      mensaje = cuerpo.message || cuerpo.mensaje || mensaje;
     } catch {
       /* la respuesta no era JSON */
     }
@@ -88,15 +79,23 @@ export async function getResumen() {
 }
 
 export async function listUsuarios() {
-  if (!USE_MOCK) return http("/admin/usuarios");
-  await wait();
-  return [...usuariosMock];
+  const respuesta = await http("/api/admin/usuarios");
+  return respuesta.data.map((u) => ({
+    id: u.identi_user,
+    tipoDoc: u.tipo_id_user,
+    documento: u.identi_user,
+    nombres: [u.nombre1_user, u.nombre2_user].filter(Boolean).join(" "),
+    apellidos: [u.apellido1_user, u.apellido2_user].filter(Boolean).join(" "),
+    correo: u.correo_user,
+    rol: String(u.nombre_rol || "").toLowerCase(),
+    ficha: u.id_ficha ? `${u.id_ficha}${u.nom_programa ? ` — ${u.nom_programa}` : ""}` : "",
+    estado: u.estado_user ? "activo" : "inactivo",
+  }));
 }
 
 export async function getUsuario(id) {
-  if (!USE_MOCK) return http(`/admin/usuarios/${id}`);
-  await wait(150);
-  const u = usuariosMock.find((x) => x.id === Number(id));
+  const usuarios = await listUsuarios();
+  const u = usuarios.find((x) => String(x.id) === String(id));
   if (!u) throw new Error("No encontramos este usuario.");
   return u;
 }
