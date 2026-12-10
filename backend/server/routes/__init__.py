@@ -4,6 +4,7 @@ from .rutas_roles import bp_roles
 from .rutas_registro import registro_bp
 from .rutas_regapren import registro_aprendices_bp
 from .rutas_novedades import novedades_bp
+from .rutas_admin import admin_bp
 
 blueprints = [
     autenticacion_bp,
@@ -12,4 +13,5 @@ blueprints = [
     registro_bp,
     registro_aprendices_bp,
     novedades_bp,
+    admin_bp,
 ]

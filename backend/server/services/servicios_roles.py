@@ -34,6 +34,38 @@ def obtener_instructores():
     )
 
 
+def obtener_coordinadores_instructor(identi_user: str):
+    """Devuelve los coordinadores asociados al instructor en la base de datos."""
+    filas = ejecutar_consulta(
+        """
+        SELECT DISTINCT c.identi_user
+        FROM instructores i
+        JOIN coordinadores c
+          ON c.identi_user = i.id_coordinador::text
+        WHERE i.identi_user = %s
+        """,
+        (identi_user,),
+    )
+    return [fila["identi_user"] for fila in filas]
+
+
+def obtener_instructores_aprendiz(identi_user: str):
+    """Devuelve los instructores que tienen asignada la ficha del aprendiz."""
+    filas = ejecutar_consulta(
+        """
+        SELECT DISTINCT inf.identi_user
+        FROM aprendices a
+        JOIN instructores_fichas inf
+          ON inf.id_ficha = a.id_ficha
+        JOIN instructores i
+          ON i.identi_user = inf.identi_user
+        WHERE a.identi_user = %s
+        """,
+        (identi_user,),
+    )
+    return [fila["identi_user"] for fila in filas]
+
+
 def obtener_aprendices_ficha(id_ficha: str):
     return ejecutar_consulta(
         """SELECT u.identi_user, u.nombre1_user, u.nombre2_user,

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import type {
   FuenteOpciones,
   OpcionCampo,
@@ -10,6 +10,8 @@ type RespuestaOpciones = {
   data?: OpcionCampo[];
   message?: string;
 };
+
+// -----------------------------------------------------------
 
 async function consultarOpciones(
   fuente: FuenteOpciones,
@@ -38,7 +40,28 @@ export function useOpcionesNovedad(
       if (!fuente) throw new Error("No se indicó la fuente de opciones.");
       return consultarOpciones(fuente, padreId);
     },
-    enabled: Boolean(fuente) && (!configuracion?.requierePadre || Boolean(padreId)),
+    enabled:
+      Boolean(fuente) && (!configuracion?.requierePadre || Boolean(padreId)),
     staleTime: 60_000,
+  });
+}
+
+// -----------------------------------------------------------
+
+async function enviarNovedad(datos: FormData) {
+  const respuesta = await fetch("/api/registrar_novedad", {
+    method: "POST",
+    body: datos,
+  });
+  const resultado = await respuesta.json();
+  if (!respuesta.ok || !resultado.success) {
+    throw new Error(resultado.message ?? "No se pudo registrar la novedad.");
+  }
+  return resultado;
+}
+
+export function useRegistrarNovedad() {
+  return useMutation({
+    mutationFn: (datos: FormData) => enviarNovedad(datos),
   });
 }

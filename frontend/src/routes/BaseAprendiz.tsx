@@ -9,6 +9,7 @@ function BaseAprendiz() {
         <Sidebar opciones={[
             { nombre: "Inicio", icono: "⌂", pagina: "/aprendiz/inicio" },
             { nombre: "Novedades", icono: "✎", pagina: "/aprendiz/nueva_novedad" },
+            { nombre: "Mis novedades", icono: "✉", pagina: "/aprendiz/mis_novedades" },
             { nombre: "Mi perfil", icono: "♟", pagina: "/aprendiz/perfil" },
         ]} />
         <main className="main-area">

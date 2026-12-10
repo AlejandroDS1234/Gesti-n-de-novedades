@@ -1,6 +1,7 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, request
 from server.core.respuestas import success_response, error_response
-from server.core.database import conectar, ejecutar_transaccion
+from server.core.database import ejecutar_transaccion
+from server.core.seguridad import asegurar_hash_contrasena
 import pandas as pd
 
 registro_aprendices_bp = Blueprint("registro_aprendices", __name__)
@@ -9,6 +10,9 @@ registro_aprendices_bp = Blueprint("registro_aprendices", __name__)
 @registro_aprendices_bp.route("/carga_aprendices", methods=["POST"])
 def carga_aprendices():
     excel_aprendices = request.files.get("aprendices")
+    if excel_aprendices is None:
+        return error_response("No se proporcionó un archivo Excel", 400)
+
     nombre_archivo = excel_aprendices.filename.lower()
     if not nombre_archivo.endswith((".xlsx", ".xls")):
         return error_response(
@@ -25,8 +29,6 @@ def carga_aprendices():
         "contrasena_user",
         "id_ficha",
     ]
-    if excel_aprendices is None:
-        return error_response("No se proporcionó un archivo Excel", 400)
     try:
         df_apren = pd.read_excel(excel_aprendices)
         df_no_aprobado = [
@@ -67,12 +69,12 @@ def carga_aprendices():
                         row["fecha_naci_user"],
                         row["genero_user"],
                         row["correo_user"],
-                        row["contrasena_user"],
+                        asegurar_hash_contrasena(row["contrasena_user"]),
                         row["estado_user"],
                         row["id_rol"],
                     ),
                 )
-            ),
+            )
             consultas.append(
                 (
                     """
@@ -91,5 +93,5 @@ def carga_aprendices():
             {"mensaje": "Datos de aprendices cargados exitosamente"}
         )
 
-    except Exception as e:
+    except Exception:
         return error_response("ha ocurrido un error al procesar el archivo", 400)

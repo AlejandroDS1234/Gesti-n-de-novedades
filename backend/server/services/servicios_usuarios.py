@@ -12,6 +12,14 @@ def unir_nombre_usuario(usuario: dict):
     return usuario
 
 
+def obtener_usuario_por_id(identi_user):
+    return ejecutar_consulta(
+        """SELECT * FROM usuarios WHERE identi_user = %s""",
+        (str(identi_user),),
+        "one",
+    )
+
+
 def existe_usuario(identi_user):
     resultado = ejecutar_consulta(
         """SELECT identi_user FROM usuarios WHERE identi_user = %s

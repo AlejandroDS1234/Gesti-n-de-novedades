@@ -40,7 +40,7 @@ export type CampoNovedad = {
 };
 
 export type CategoriaTipoNovedad = {
-  id: string;
+  id_tipo_novedad: string;
   nombre: string;
   descripcion: string;
   categorias: CategoriaNovedad[];
@@ -49,7 +49,7 @@ export type CategoriaTipoNovedad = {
 };
 
 export type CategoriaNovedad = {
-  id: string;
+  id_categoria: string;
   nombre: string;
   descripcion: string;
   campos: CampoNovedad[];
@@ -58,7 +58,7 @@ export type CategoriaNovedad = {
 };
 
 export type TiposPorRol = {
-  id: string;
+  id_rol: string;
   nombre: string;
   Tipos_novedad: CategoriaTipoNovedad[];
 };
@@ -70,18 +70,17 @@ const campo = (
   extras: Omit<CampoNovedad, "nombre" | "etiqueta" | "tipo"> = {},
 ): CampoNovedad => ({ nombre, etiqueta, tipo, ...extras });
 
-const opciones = (...nombres: string[]) =>
-  nombres.map((nombre, index) => ({ id: String(index + 1), nombre }));
+const opciones = (...opciones: OpcionCampo[]) => opciones;
 
 const categoria = (
-  id: string,
+  id_categoria: string,
   nombre: string,
   descripcion: string,
   campos: CampoNovedad[] = [],
   soporte?: CategoriaNovedad["soporte"],
   tipoSoporte?: CategoriaNovedad["tipoSoporte"],
 ): CategoriaNovedad => ({
-  id,
+  id_categoria,
   nombre,
   descripcion,
   campos,
@@ -89,50 +88,50 @@ const categoria = (
   ...(tipoSoporte ? { tipoSoporte } : {}),
 });
 
-const selectorFichas = (multiple = false): CampoNovedad =>
+export const selectorFichas = (multiple = false): CampoNovedad =>
   campo(
-    multiple ? "ficha_ids" : "ficha_id",
+    multiple ? "ids_fichas" : "id_ficha",
     multiple ? "Fichas afectadas" : "Ficha",
     multiple ? "checkbox-group" : "select",
     {
       requerido: true,
       fuenteOpciones: "fichas",
-      dependeDe: "persona_id",
+      dependeDe: "identi_user",
       permitirTodas: multiple,
       ancho: multiple,
     },
   );
 
 const selectorAmbiente = (
-  nombre = "ambiente_id",
+  nombre = "id_ambiente",
   etiqueta = "Ambiente",
 ): CampoNovedad =>
   campo(nombre, etiqueta, "select", {
     requerido: true,
     fuenteOpciones: "ambientes",
-    dependeDe: "sede_id",
+    dependeDe: "id_sede",
   });
 
 function tipoPersonal(): CategoriaTipoNovedad {
   return {
-    id: "personal",
+    id_tipo_novedad: "1",
     nombre: "Personal",
     descripcion:
       "Situaciones personales que afectan la asistencia a la formación.",
     campos_independientes: [],
     categorias: [
       categoria(
-        "inasistencia",
+        "29",
         "Inasistencia",
         "Reporte de una inasistencia.",
         [
           campo("motivo_inasistencia", "Motivo de la inasistencia", "select", {
             requerido: true,
             opciones: opciones(
-              "Cruce de actividades académicas",
-              "Actividad institucional",
-              "Situación personal",
-              "Otro",
+              { id: "cruce_actividades_academicas", nombre: "Cruce de actividades académicas" },
+              { id: "actividad_institucional", nombre: "Actividad institucional" },
+              { id: "situacion_personal", nombre: "Situación personal" },
+              { id: "otro", nombre: "Otro" },
             ),
           }),
           campo("detalle_motivo", "Detalle del motivo", "textarea", {
@@ -155,13 +154,16 @@ function tipoPersonal(): CategoriaTipoNovedad {
         ],
       ),
       categoria(
-        "llegada_tarde_salida_anticipada",
+        "30",
         "Llegada tarde o salida anticipada",
         "Reporte de llegada tarde o salida anticipada.",
         [
           campo("tipo_situacion", "Tipo de situación", "select", {
             requerido: true,
-            opciones: opciones("Llegada tarde", "Salida anticipada"),
+            opciones: opciones(
+              { id: "llegada_tarde", nombre: "Llegada tarde" },
+              { id: "salida_anticipada", nombre: "Salida anticipada" },
+            ),
           }),
           campo("fecha_evento", "Fecha en que ocurrió", "date", {
             requerido: true,
@@ -180,12 +182,12 @@ function tipoPersonal(): CategoriaTipoNovedad {
 
 function tipoAmbiente(): CategoriaTipoNovedad {
   return {
-    id: "ambiente",
+    id_tipo_novedad: "2",
     nombre: "Ambiente",
     descripcion:
       "Reporte de daños o situaciones relacionadas con un ambiente de formación.",
     campos_independientes: [
-      campo("sede_id", "Sede", "select", {
+      campo("id_sede", "Sede", "select", {
         requerido: true,
         fuenteOpciones: "sedes",
       }),
@@ -207,7 +209,7 @@ function tipoAmbiente(): CategoriaTipoNovedad {
     ],
     categorias: [
       categoria(
-        "acceso_llaves",
+        "1",
         "Acceso / llaves",
         "Problemas de acceso o disponibilidad de llaves.",
         [],
@@ -215,7 +217,7 @@ function tipoAmbiente(): CategoriaTipoNovedad {
         "imagen",
       ),
       categoria(
-        "climatizacion",
+        "2",
         "Climatización",
         "Problemas con aire acondicionado o ventilación.",
         [],
@@ -223,7 +225,7 @@ function tipoAmbiente(): CategoriaTipoNovedad {
         "imagen",
       ),
       categoria(
-        "mobiliario_tablero",
+        "3",
         "Mobiliario / tablero",
         "Daños o faltantes de mobiliario o tablero.",
         [],
@@ -231,7 +233,7 @@ function tipoAmbiente(): CategoriaTipoNovedad {
         "imagen",
       ),
       categoria(
-        "equipos_computo",
+        "4",
         "Equipos de cómputo",
         "Problemas con equipos de cómputo.",
         [],
@@ -239,7 +241,7 @@ function tipoAmbiente(): CategoriaTipoNovedad {
         "imagen",
       ),
       categoria(
-        "electrico",
+        "5",
         "Eléctrico",
         "Problemas eléctricos en el ambiente.",
         [],
@@ -247,7 +249,7 @@ function tipoAmbiente(): CategoriaTipoNovedad {
         "imagen",
       ),
       categoria(
-        "aseo",
+        "6",
         "Aseo",
         "Necesidades de aseo en el ambiente.",
         [],
@@ -255,7 +257,7 @@ function tipoAmbiente(): CategoriaTipoNovedad {
         "imagen",
       ),
       categoria(
-        "otro",
+        "31",
         "Otro",
         "Otra situación del ambiente.",
         [],
@@ -286,12 +288,12 @@ export const camposComunesRegistro: CampoNovedad[] = [
 
 export const catalogoTiposNovedad: TiposPorRol[] = [
   {
-    id: "1",
+    id_rol: "1",
     nombre: "Aprendiz",
     Tipos_novedad: [
       ...tiposPersonalesYAmbiente,
       {
-        id: "otro",
+        id_tipo_novedad: "8",
         nombre: "Otro",
         descripcion:
           "Novedad que no corresponde a ninguno de los tipos anteriores.",
@@ -302,19 +304,19 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
     ],
   },
   {
-    id: "2",
+    id_rol: "2",
     nombre: "Instructor",
     Tipos_novedad: [
       ...tiposPersonalesYAmbiente,
       {
-        id: "programacion_formacion",
+        id_tipo_novedad: "3",
         nombre: "Programación de la formación",
         descripcion:
           "Cambios relacionados con horarios, ambientes, sesiones y actividades de formación.",
         campos_independientes: [],
         categorias: [
           categoria(
-            "cambio_ambiente",
+            "7",
             "Cambio de ambiente",
             "Cambio de ambiente asignado a una ficha.",
             [
@@ -322,12 +324,12 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("fecha_cambio", "Fecha del cambio", "date", {
                 requerido: true,
               }),
-              campo("sede_id", "Sede", "select", {
+              campo("id_sede", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
-              selectorAmbiente("ambiente_original_id", "Ambiente original"),
-              selectorAmbiente("ambiente_nuevo_id", "Ambiente nuevo"),
+              selectorAmbiente("id_ambiente_original", "Ambiente original"),
+              selectorAmbiente("id_ambiente_nuevo", "Ambiente nuevo"),
               campo("motivo", "Motivo", "textarea", {
                 requerido: true,
                 ancho: true,
@@ -335,7 +337,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "cambio_horario",
+            "8",
             "Cambio de horario",
             "Modificación del horario de una ficha.",
             [
@@ -362,7 +364,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "adelanto_formacion",
+            "9",
             "Adelanto de formación",
             "Adelanto de una jornada de formación.",
             [
@@ -375,7 +377,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo("hora_fin", "Hora de fin", "time", { requerido: true }),
-              campo("sede_id", "Sede", "select", {
+              campo("id_sede", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
@@ -387,7 +389,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "reprogramacion_sesion",
+            "10",
             "Reprogramación o reposición de sesión",
             "Registro de una sesión que se repone.",
             [
@@ -400,7 +402,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo("hora_fin", "Hora de fin", "time", { requerido: true }),
-              campo("sede_id", "Sede", "select", {
+              campo("id_sede", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
@@ -412,7 +414,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "cancelacion_sesion",
+            "11",
             "Cancelación de sesión",
             "Cancelación de una sesión de formación.",
             [
@@ -426,12 +428,15 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               }),
               campo("habra_reposicion", "¿Habrá reposición?", "select", {
                 requerido: true,
-                opciones: opciones("Sí", "No"),
+                opciones: opciones(
+                  { id: "si", nombre: "Sí" },
+                  { id: "no", nombre: "No" },
+                ),
               }),
             ],
           ),
           categoria(
-            "cambio_modalidad",
+            "12",
             "Cambio de modalidad",
             "Cambio entre modalidad presencial y virtual.",
             [
@@ -441,15 +446,18 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               }),
               campo("modalidad_nueva", "Nueva modalidad", "select", {
                 requerido: true,
-                opciones: opciones("Presencial", "Virtual"),
+                opciones: opciones(
+                  { id: "presencial", nombre: "Presencial" },
+                  { id: "virtual", nombre: "Virtual" },
+                ),
               }),
               campo("plataforma", "Plataforma", "text", {
                 requerido: true,
-                visibleCuando: { campo: "modalidad_nueva", valor: "2" },
+                visibleCuando: { campo: "modalidad_nueva", valor: "virtual" },
               }),
               campo("enlace_conexion", "Enlace de conexión", "url", {
                 requerido: true,
-                visibleCuando: { campo: "modalidad_nueva", valor: "2" },
+                visibleCuando: { campo: "modalidad_nueva", valor: "virtual" },
               }),
               campo("motivo", "Motivo", "textarea", {
                 requerido: true,
@@ -458,7 +466,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "formacion_fuera_centro",
+            "13",
             "Formación fuera del centro",
             "Actividad de formación realizada fuera del centro.",
             [
@@ -484,14 +492,14 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
         ],
       },
       {
-        id: "ausencia_instructor",
+        id_tipo_novedad: "4",
         nombre: "Ausencia o disponibilidad del instructor",
         descripcion:
           "Inasistencias, permisos, incapacidades y disponibilidad del instructor.",
         campos_independientes: [],
         categorias: [
           categoria(
-            "inasistencia",
+            "14",
             "Inasistencia",
             "Inasistencia que afecta una o más fichas.",
             [
@@ -503,14 +511,17 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "llegada_tarde_salida_anticipada",
+            "15",
             "Llegada tarde o salida anticipada",
             "Llegada tarde o salida anticipada del instructor.",
             [
               selectorFichas(),
               campo("tipo_situacion", "Tipo de situación", "select", {
                 requerido: true,
-                opciones: opciones("Llegada tarde", "Salida anticipada"),
+                opciones: opciones(
+                  { id: "llegada_tarde", nombre: "Llegada tarde" },
+                  { id: "salida_anticipada", nombre: "Salida anticipada" },
+                ),
               }),
               campo("fecha_evento", "Fecha en que ocurrió", "date", {
                 requerido: true,
@@ -526,7 +537,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "atencion_parcial",
+            "16",
             "Atención parcial de la jornada",
             "Rango durante el que el instructor podrá atender la formación.",
             [
@@ -553,7 +564,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "incapacidad_medica",
+            "17",
             "Incapacidad médica",
             "Incapacidad médica del instructor.",
             [
@@ -577,18 +588,23 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "documento",
           ),
           categoria(
-            "permiso_licencia",
+            "18",
             "Permiso o licencia",
             "Solicitud de permiso o licencia.",
             [
               selectorFichas(true),
               campo("tipo_permiso", "Tipo de permiso", "select", {
                 requerido: true,
-                opciones: opciones("Personal", "Familiar", "Académico", "Otro"),
+                opciones: opciones(
+                  { id: "personal", nombre: "Personal" },
+                  { id: "familiar", nombre: "Familiar" },
+                  { id: "academico", nombre: "Académico" },
+                  { id: "otro", nombre: "Otro" },
+                ),
               }),
               campo("otro_permiso", "Otro permiso", "text", {
                 requerido: true,
-                visibleCuando: { campo: "tipo_permiso", valor: "4" },
+                visibleCuando: { campo: "tipo_permiso", valor: "otro" },
               }),
               campo("fecha_inicio", "Fecha de inicio", "date", {
                 requerido: true,
@@ -611,7 +627,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "documento",
           ),
           categoria(
-            "comision_capacitacion",
+            "19",
             "Comisión o capacitación institucional",
             "Participación en una comisión o capacitación institucional.",
             [
@@ -641,7 +657,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             "documento",
           ),
           categoria(
-            "calamidad_fuerza_mayor",
+            "20",
             "Calamidad doméstica o fuerza mayor",
             "Situación extraordinaria que afecta la disponibilidad.",
             [
@@ -649,16 +665,16 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("tipo_situacion", "Tipo de situación", "select", {
                 requerido: true,
                 opciones: opciones(
-                  "Calamidad doméstica",
-                  "Desastre natural",
-                  "Paro o bloqueo",
-                  "Emergencia",
-                  "Otra situación de fuerza mayor",
+                  { id: "calamidad_domestica", nombre: "Calamidad doméstica" },
+                  { id: "desastre_natural", nombre: "Desastre natural" },
+                  { id: "paro_bloqueo", nombre: "Paro o bloqueo" },
+                  { id: "emergencia", nombre: "Emergencia" },
+                  { id: "otra_fuerza_mayor", nombre: "Otra situación de fuerza mayor" },
                 ),
               }),
               campo("otra_situacion", "Otra situación", "text", {
                 requerido: true,
-                visibleCuando: { campo: "tipo_situacion", valor: "5" },
+                visibleCuando: { campo: "tipo_situacion", valor: "otra_fuerza_mayor" },
               }),
               campo(
                 "descripcion_situacion",
@@ -682,14 +698,14 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
         ],
       },
       {
-        id: "reemplazos",
+        id_tipo_novedad: "5",
         nombre: "Reemplazos",
         descripcion:
           "Solicitudes, acuerdos e intercambios de sesiones entre instructores.",
         campos_independientes: [],
         categorias: [
           categoria(
-            "solicitud_reemplazo",
+            "21",
             "Solicitud de reemplazo",
             "Solicitud para que otro instructor realice el reemplazo.",
             [
@@ -704,7 +720,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo(
-                "competencia_id",
+                "id_competencia",
                 "Competencia o resultado de aprendizaje",
                 "select",
                 {
@@ -720,7 +736,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "reemplazo_acordado",
+            "22",
             "Reemplazo acordado con otro instructor",
             "Registro de un reemplazo previamente acordado.",
             [
@@ -735,13 +751,13 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 requerido: true,
               }),
               campo(
-                "instructor_reemplazante_id",
+                "id_instructor_reemplazante",
                 "Instructor reemplazante",
                 "select",
                 {
                   requerido: true,
                   fuenteOpciones: "personas_relacionadas",
-                  dependeDe: "persona_id",
+                  dependeDe: "identi_user",
                 },
               ),
               campo(
@@ -753,14 +769,14 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "intercambio_sesiones",
+            "23",
             "Intercambio de sesiones entre instructores",
             "Intercambio de dos sesiones entre instructores.",
             [
-              campo("ficha_propia_id", "Ficha propia", "select", {
+              campo("id_ficha_propia", "Ficha propia", "select", {
                 requerido: true,
                 fuenteOpciones: "fichas",
-                dependeDe: "persona_id",
+                dependeDe: "identi_user",
               }),
               campo("fecha_sesion_propia", "Fecha de mi sesión", "date", {
                 requerido: true,
@@ -778,19 +794,19 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
                 { requerido: true },
               ),
               campo(
-                "instructor_intercambio_id",
+                "id_instructor_intercambio",
                 "Instructor con quien intercambio",
                 "select",
                 {
                   requerido: true,
                   fuenteOpciones: "personas_relacionadas",
-                  dependeDe: "persona_id",
+                  dependeDe: "identi_user",
                 },
               ),
-              campo("ficha_otro_id", "Ficha del otro instructor", "select", {
+              campo("id_ficha_otro", "Ficha del otro instructor", "select", {
                 requerido: true,
                 fuenteOpciones: "fichas",
-                dependeDe: "instructor_intercambio_id",
+                dependeDe: "id_instructor_intercambio",
               }),
               campo(
                 "fecha_sesion_intercambiada",
@@ -824,14 +840,14 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
         ],
       },
       {
-        id: "situaciones_grupo",
+        id_tipo_novedad: "6",
         nombre: "Situaciones con el grupo",
         descripcion:
           "Inasistencias grupales, convivencia, accidentes y emergencias.",
         campos_independientes: [],
         categorias: [
           categoria(
-            "inasistencia_masiva",
+            "24",
             "Inasistencia masiva o grupal de aprendices",
             "Reporte de inasistencia de varios aprendices.",
             [
@@ -847,7 +863,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "situacion_disciplinaria",
+            "25",
             "Situación disciplinaria o de convivencia",
             "Situación que involucra a aprendices de una ficha.",
             [
@@ -855,13 +871,13 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("fecha_evento", "Fecha", "date", { requerido: true }),
               campo("hora_evento", "Hora en que ocurrió", "time", { requerido: true }),
               campo(
-                "aprendiz_ids",
+                "ids_aprendices",
                 "Aprendices involucrados",
                 "checkbox-group",
                 {
                   requerido: true,
                   fuenteOpciones: "aprendices",
-                  dependeDe: "ficha_id",
+                  dependeDe: "id_ficha",
                   ancho: true,
                   permitirTodas: true,
                 },
@@ -875,12 +891,12 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "accidente_emergencia",
+            "26",
             "Accidente o emergencia en formación",
             "Accidente o emergencia ocurrida durante la formación.",
             [
               selectorFichas(),
-              campo("sede_id", "Sede", "select", {
+              campo("id_sede", "Sede", "select", {
                 requerido: true,
                 fuenteOpciones: "sedes",
               }),
@@ -888,13 +904,13 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("fecha_evento", "Fecha", "date", { requerido: true }),
               campo("hora_evento", "Hora en que ocurrió", "time", { requerido: true }),
               campo(
-                "aprendiz_ids",
+                "ids_aprendices",
                 "Aprendices involucrados",
                 "checkbox-group",
                 {
                   requerido: true,
                   fuenteOpciones: "aprendices",
-                  dependeDe: "ficha_id",
+                  dependeDe: "id_ficha",
                   ancho: true,
                 },
               ),
@@ -909,14 +925,14 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
         ],
       },
       {
-        id: "recursos_formacion",
+        id_tipo_novedad: "7",
         nombre: "Recursos para la formación",
         descripcion:
           "Faltantes o fallas en recursos, plataformas y conectividad.",
         campos_independientes: [],
         categorias: [
           categoria(
-            "falta_materiales",
+            "27",
             "Falta de materiales o insumos",
             "Reporte de recursos necesarios que no están disponibles.",
             [
@@ -937,7 +953,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
             ],
           ),
           categoria(
-            "falla_plataforma",
+            "28",
             "Falla de plataforma o conectividad",
             "Falla que afecta plataformas o conectividad.",
             [
@@ -958,7 +974,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
         ],
       },
       {
-        id: "otro",
+        id_tipo_novedad: "8",
         nombre: "Otro",
         descripcion:
           "Novedad que no corresponde a ninguno de los tipos anteriores.",

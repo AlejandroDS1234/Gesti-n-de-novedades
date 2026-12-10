@@ -8,36 +8,56 @@ import {
 } from "./componentes_comunes";
 import {
   catalogoTiposNovedad,
-  type CampoNovedad,
+  selectorFichas,
 } from "./catalogo_tipos_novedades";
+import { useRegistrarNovedad } from "../../../api/novedades";
+import { useRedirigir } from "../../../funciones generales";
 
 export default function SelectorFormularioNovedad() {
   const sesion = useSesion(["id_rol", "identi_user"]);
-  const rolId = String(sesion.data?.data?.id_rol ?? "");
-  const personaId = String(sesion.data?.data?.identi_user ?? "");
-  const tiposRol = catalogoTiposNovedad.find((rol) => rol.id === rolId);
-  const [tipoCodigo, setTipoCodigo] = useState("");
-  const [categoriaCodigo, setCategoriaCodigo] = useState("");
+  const id_rol = String(sesion.data?.data?.id_rol ?? "");
+  const identi_user = String(sesion.data?.data?.identi_user ?? "");
+  const tiposRol = catalogoTiposNovedad.find((rol) => rol.id_rol === id_rol);
+  const [idTipoNovedad, setIdTipoNovedad] = useState("");
+  const [idCategoria, setIdCategoria] = useState("");
   const [valores, setValores] = useState<ValoresFormulario>({});
+  const [archivosSoporte, setArchivosSoporte] = useState<File[]>([]);
   const [mensajeValidacion, setMensajeValidacion] = useState("");
+  const { mutate, isPending } = useRegistrarNovedad();
+  const redirigir = useRedirigir();
 
-  const tipoActual = tiposRol?.Tipos_novedad.find((tipo) => tipo.id === tipoCodigo);
+  const tipoActual = tiposRol?.Tipos_novedad.find(
+    (tipo) => tipo.id_tipo_novedad === idTipoNovedad,
+  );
   const requiereCategoria = Boolean(tipoActual && tipoActual.requiereCategoria !== false && tipoActual.categorias.length > 0);
-  const categoriaActual = tipoActual?.categorias.find((categoria) => categoria.id === categoriaCodigo);
+  const categoriaActual = tipoActual?.categorias.find(
+    (categoria) => categoria.id_categoria === idCategoria,
+  );
   const formularioActivo = Boolean(tipoActual && (!requiereCategoria || categoriaActual));
-  const camposActuales = useMemo(() => [
-    ...(tipoActual?.campos_independientes ?? []),
-    ...(categoriaActual?.campos ?? []),
-  ], [tipoActual, categoriaActual]);
+  const camposActuales = useMemo(() => {
+    const campos = [
+      ...(tipoActual?.campos_independientes ?? []),
+      ...(categoriaActual?.campos ?? []),
+    ];
+    const tieneSelectorFicha = campos.some(
+      (campo) => campo.fuenteOpciones === "fichas",
+    );
+
+    if (id_rol === "2" && !tieneSelectorFicha) {
+      campos.unshift(selectorFichas());
+    }
+    return campos;
+  }, [tipoActual, categoriaActual, id_rol]);
 
   useEffect(() => {
-    if (personaId) {
-      setValores((actuales) => ({ ...actuales, persona_id: personaId }));
+    if (identi_user) {
+      setValores((actuales) => ({ ...actuales, identi_user }));
     }
-  }, [personaId]);
+  }, [identi_user]);
 
   function limpiarFormulario() {
-    setValores(personaId ? { persona_id: personaId } : {});
+    setValores(identi_user ? { identi_user } : {});
+    setArchivosSoporte([]);
     setMensajeValidacion("");
   }
 
@@ -73,23 +93,55 @@ export default function SelectorFormularioNovedad() {
     });
   }
 
-  function validarFormulario(event: FormEvent<HTMLFormElement>) {
+  async function validarFormulario(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (categoriaActual?.id === "adelanto_formacion" &&
-        String(valores.fecha_nueva ?? "") >= String(valores.fecha_original ?? "")) {
-      setMensajeValidacion("La nueva fecha debe ser anterior a la fecha original.");
+    if (categoriaActual?.soporte === "obligatorio" && archivosSoporte.length === 0) {
+      setMensajeValidacion("Agrega al menos una evidencia para esta novedad.");
       return;
     }
-    if (categoriaActual?.id === "cambio_ambiente" &&
-        valores.ambiente_original_id === valores.ambiente_nuevo_id) {
-      setMensajeValidacion("El ambiente nuevo debe ser diferente del ambiente original.");
-      return;
-    }
-    if (String(valores.fecha_fin ?? "") < String(valores.fecha_inicio ?? "")) {
-      setMensajeValidacion("La fecha de fin no puede ser anterior a la fecha de inicio.");
-      return;
-    }
-    setMensajeValidacion("El formulario de prueba cumple las validaciones del navegador y las reglas configuradas.");
+    const formulario = event.currentTarget;
+    const formularioDatos = new FormData(formulario);
+    const datosNovedad: Record<string, unknown> = { ...valores };
+    delete datosNovedad.identi_user;
+    camposActuales.forEach((campo) => {
+      if (!campo.opciones) return;
+
+      const valorSeleccionado = datosNovedad[campo.nombre];
+      if (typeof valorSeleccionado !== "string" || !valorSeleccionado) return;
+
+      const opcionSeleccionada = campo.opciones.find(
+        (opcion) => opcion.id === valorSeleccionado,
+      );
+      if (opcionSeleccionada) {
+        datosNovedad[campo.nombre] = {
+          id: opcionSeleccionada.id,
+          nombre: opcionSeleccionada.nombre,
+        };
+      }
+    });
+    formularioDatos.set("id_tipo_novedad", tipoActual?.id_tipo_novedad ?? "");
+    formularioDatos.set("id_categoria", categoriaActual?.id_categoria ?? "");
+    formularioDatos.set("datos", JSON.stringify(datosNovedad));
+    archivosSoporte.forEach((archivo) => {
+      formularioDatos.append("soporte", archivo, archivo.name);
+    });
+
+    setMensajeValidacion("");
+    mutate(formularioDatos, {
+      onSuccess: (resultado) => {
+        formulario.reset();
+        setValores(identi_user ? { identi_user } : {});
+        setArchivosSoporte([]);
+        setIdTipoNovedad("");
+        setIdCategoria("");
+        redirigir(resultado);
+      },
+      onError: (error) => {
+        setMensajeValidacion(
+          error instanceof Error ? error.message : "No se pudo registrar la novedad.",
+        );
+      },
+    })
   }
 
   if (sesion.isLoading) return <p className="muted">Cargando el perfil...</p>;
@@ -101,17 +153,17 @@ export default function SelectorFormularioNovedad() {
         <label className="field field-wide">
           <p><span className="required">*</span> Tipo de novedad</p>
           <select
-            value={tipoCodigo}
+            value={idTipoNovedad}
             required
             onChange={(event) => {
-              setTipoCodigo(event.currentTarget.value);
-              setCategoriaCodigo("");
+              setIdTipoNovedad(event.currentTarget.value);
+              setIdCategoria("");
               limpiarFormulario();
             }}
           >
             <option value="">Seleccionar tipo...</option>
             {tiposRol.Tipos_novedad.map((tipo) => (
-              <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
+              <option key={tipo.id_tipo_novedad} value={tipo.id_tipo_novedad}>{tipo.nombre}</option>
             ))}
           </select>
         </label>
@@ -120,21 +172,28 @@ export default function SelectorFormularioNovedad() {
           <label className="field field-wide">
             <p><span className="required">*</span> Categoría o caso</p>
             <select
-              value={categoriaCodigo}
+              value={idCategoria}
               required
               onChange={(event) => {
-                setCategoriaCodigo(event.currentTarget.value);
+                setIdCategoria(event.currentTarget.value);
                 limpiarFormulario();
               }}
             >
               <option value="">Seleccionar categoría...</option>
               {tipoActual.categorias.map((categoria) => (
-                <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+                <option key={categoria.id_categoria} value={categoria.id_categoria}>{categoria.nombre}</option>
               ))}
             </select>
           </label>
         )}
       </div>
+
+      {id_rol === "1" && (
+        <div className="info-banner" role="status">
+          Al registrar, la novedad se compartirá con todos los instructores
+          asociados a tu ficha.
+        </div>
+      )}
 
       {formularioActivo && tipoActual && (
         <>
@@ -157,11 +216,19 @@ export default function SelectorFormularioNovedad() {
             ))}
  
             <CampoSoporte
+              key={`${idTipoNovedad}:${idCategoria}`}
               requerido={categoriaActual?.soporte === "obligatorio"}
               tipoSoporte={categoriaActual?.tipoSoporte ?? "documento_imagen"}
+              archivos={archivosSoporte}
+              onChangeArchivos={(archivos) => {
+                setArchivosSoporte(archivos);
+                setMensajeValidacion("");
+              }}
             />
             <div className="field field-wide">
-              <button className="btn-primary" type="submit">Validar formulario de prueba</button>
+              <button className="btn-primary" type="submit" disabled={isPending}>
+                {isPending ? "Registrando..." : "Registrar novedad"}
+              </button>
             </div>
           </FormularioNovedad>
           {mensajeValidacion && <div className="info-banner" role="status">{mensajeValidacion}</div>}

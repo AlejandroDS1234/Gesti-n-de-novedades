@@ -1,6 +1,7 @@
 from flask import Blueprint, request
 from server.core.respuestas import success_response, error_response
 from server.core.database import ejecutar_transaccion
+from werkzeug.security import generate_password_hash
 
 registro_bp = Blueprint("registro", __name__)
 
@@ -19,7 +20,7 @@ def registro_admin():
             datos["fechanacimiento"],
             datos["genero"],
             datos["correo"],
-            datos["contraseña"],
+            generate_password_hash(str(datos["contraseña"])),
             True,
             3,
         )

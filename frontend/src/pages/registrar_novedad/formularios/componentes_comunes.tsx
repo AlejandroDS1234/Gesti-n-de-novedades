@@ -1,5 +1,5 @@
-import type { FormEvent, ReactNode } from "react";
-import { useOpcionesNovedad } from "../../../api/opciones_novedades_prueba";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useOpcionesNovedad } from "../../../api/novedades";
 import {
   fuentesOpciones,
   type CampoNovedad,
@@ -204,21 +204,137 @@ export function CampoFormulario({
 export function CampoSoporte({
   requerido,
   tipoSoporte,
+  archivos,
+  onChangeArchivos,
 }: {
   requerido: boolean;
   tipoSoporte: "documento" | "imagen" | "documento_imagen";
+  archivos: File[];
+  onChangeArchivos: (archivos: File[]) => void;
 }) {
+  const maximoArchivos = 5;
+  const tamanoMaximoArchivo = 10 * 1024 * 1024;
+  const tamanoMaximoTotal = 50 * 1024 * 1024;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [mensajeError, setMensajeError] = useState("");
   const accept = tipoSoporte === "imagen"
     ? "image/jpeg,image/png"
     : tipoSoporte === "documento"
       ? "application/pdf"
       : "application/pdf,image/jpeg,image/png";
 
+  function agregarArchivos(seleccion: FileList | null) {
+    const nuevosArchivos = Array.from(seleccion ?? []);
+    if (!nuevosArchivos.length) return;
+
+    const clavesExistentes = new Set(
+      archivos.map((archivo) => `${archivo.name}:${archivo.size}:${archivo.lastModified}`),
+    );
+    const sinDuplicados = nuevosArchivos.filter((archivo) => {
+      const clave = `${archivo.name}:${archivo.size}:${archivo.lastModified}`;
+      if (clavesExistentes.has(clave)) return false;
+      clavesExistentes.add(clave);
+      return true;
+    });
+
+    const archivoGrande = sinDuplicados.find(
+      (archivo) => archivo.size > tamanoMaximoArchivo,
+    );
+    if (archivoGrande) {
+      setMensajeError(`${archivoGrande.name} supera el máximo de 10 MB.`);
+      return;
+    }
+    if (archivos.length + sinDuplicados.length > maximoArchivos) {
+      setMensajeError(`Puedes adjuntar como máximo ${maximoArchivos} archivos.`);
+      return;
+    }
+    const tamanoTotal = [...archivos, ...sinDuplicados].reduce(
+      (total, archivo) => total + archivo.size,
+      0,
+    );
+    if (tamanoTotal > tamanoMaximoTotal) {
+      setMensajeError("Los archivos no pueden superar 50 MB en total.");
+      return;
+    }
+
+    onChangeArchivos([...archivos, ...sinDuplicados]);
+    setMensajeError("");
+  }
+
   return (
-    <label className="field field-wide">
-      <p>{requerido && <span className="required">*</span>} Soporte o evidencia</p>
-      <input type="file" name="soporte" accept={accept} required={requerido} />
-      <small>Formatos permitidos: {tipoSoporte === "imagen" ? "JPG o PNG" : tipoSoporte === "documento" ? "PDF" : "PDF, JPG o PNG"}.</small>
-    </label>
+    <div className="field field-wide support-uploader">
+      <div className="support-heading">
+        <p><span className="required">{requerido ? "*" : ""}</span> Soportes o evidencias</p>
+        <span className="support-count">{archivos.length}/{maximoArchivos}</span>
+      </div>
+      <div className="support-picker">
+        <input
+          ref={inputRef}
+          className="support-file-input"
+          type="file"
+          accept={accept}
+          multiple
+          onChange={(event) => {
+            agregarArchivos(event.currentTarget.files);
+            event.currentTarget.value = "";
+          }}
+        />
+        <div className="support-picker-copy">
+          <strong>Adjunta archivos a tu novedad</strong>
+          <small>Puedes abrir el selector varias veces; cada selección se agrega a la lista.</small>
+        </div>
+        <button
+          className="btn-secondary"
+          type="button"
+          onClick={() => inputRef.current?.click()}
+        >
+          + Agregar archivos
+        </button>
+      </div>
+
+      {archivos.length > 0 ? (
+        <ul className="support-file-list" aria-label="Archivos adjuntos">
+          {archivos.map((archivo, indice) => (
+            <li
+              className="support-file-item"
+              key={`${archivo.name}:${archivo.size}:${archivo.lastModified}:${indice}`}
+            >
+              <span className="support-file-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M8 12.5 13.8 6.7a3.2 3.2 0 0 1 4.5 4.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.1-8.1" />
+                  <path d="m6.6 13.9 7.2-7.2" />
+                </svg>
+              </span>
+              <span className="support-file-details">
+                <strong title={archivo.name}>{archivo.name}</strong>
+                <small>{(archivo.size / (1024 * 1024)).toFixed(2)} MB</small>
+              </span>
+              <button
+                className="support-file-remove"
+                type="button"
+                aria-label={`Quitar ${archivo.name}`}
+                onClick={() => {
+                  onChangeArchivos(archivos.filter((_, indiceArchivo) => indiceArchivo !== indice));
+                  setMensajeError("");
+                }}
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="support-empty">Todavía no has agregado archivos.</p>
+      )}
+
+      {mensajeError && <small className="support-error" role="alert">{mensajeError}</small>}
+      {requerido && archivos.length === 0 && (
+        <small>Debes agregar al menos una evidencia para esta novedad.</small>
+      )}
+      <small>
+        Hasta {maximoArchivos} archivos, máximo 10 MB cada uno y 50 MB en total.
+        Formatos permitidos: {tipoSoporte === "imagen" ? "JPG o PNG" : tipoSoporte === "documento" ? "PDF" : "PDF, JPG o PNG"}.
+      </small>
+    </div>
   );
 }

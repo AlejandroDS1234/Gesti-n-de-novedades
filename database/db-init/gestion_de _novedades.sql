@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict iF261cjwyBacSMUNehC7TkcShMrQcfThBQRXCLPgG432XY5bAdXj3PzcfSuital
+\restrict JGM7Wg3pZU7oW6eVHnfayOArwrkCVu9N0MIFfrfUQGch6UdsN5HstjciaqNtqJa
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+2)
 -- Dumped by pg_dump version 18.1
 
--- Started on 2026-12-01 14:48:28
+-- Started on 2026-12-10 11:49:05
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -156,10 +156,12 @@ ALTER TABLE public.fichas OWNER TO postgres;
 
 CREATE TABLE public.instructores (
     identi_user character varying(20) NOT NULL,
-    tipo_vinculacion character varying(30) NOT NULL
+    tipo_vinculacion character varying(30) NOT NULL,
+    id_coordinador character varying
 );
 ALTER TABLE ONLY public.instructores ALTER COLUMN identi_user SET (pg_attver=29192576);
 ALTER TABLE ONLY public.instructores ALTER COLUMN tipo_vinculacion SET (pg_attver=29192576);
+ALTER TABLE ONLY public.instructores ALTER COLUMN id_coordinador SET (pg_attver=30386376);
 
 
 ALTER TABLE public.instructores OWNER TO postgres;
@@ -322,6 +324,21 @@ COPY public.ambientes (id_ambiente, id_sede, nombre_ambiente) FROM stdin;
 
 COPY public.aprendices (identi_user, id_ficha) FROM stdin;
 1114004410	3219121
+52345678	3219121
+66789123	3219121
+79123456	3219121
+80234567	3219121
+1002003005	3147823
+1002003002	3147823
+25678907	3147823
+27123456	3147823
+94321678	3147823
+999900004	3219121
+999900005	3219121
+999900006	3219121
+999900014	3219121
+999900015	3219121
+999900016	3219121
 \.
 
 
@@ -333,6 +350,7 @@ COPY public.aprendices (identi_user, id_ficha) FROM stdin;
 
 COPY public.areas (id_area, nom_area) FROM stdin;
 1	Bilingüismo
+2	Tecnología 
 \.
 
 
@@ -371,6 +389,9 @@ COPY public.categoria_tipo_novedad (id_categoria, nombre_categoria, id_tipo_nove
 26	Accidente o emergencia en formación	6
 27	Falta de materiales o insumos	7
 28	Falla de plataforma o conectividad	7
+29	Inasistencia	1
+30	Llegada tarde o salida anticipada	1
+31	Otro	2
 \.
 
 
@@ -406,7 +427,7 @@ COPY public.competencias (id_competencia, nom_competencia) FROM stdin;
 
 COPY public.coordinadores (identi_user, id_area) FROM stdin;
 29098761	1
-1114545747	1
+1114545747	2
 \.
 
 
@@ -428,8 +449,9 @@ COPY public.fichas (id_ficha, nom_programa) FROM stdin;
 -- Data for Name: instructores; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.instructores (identi_user, tipo_vinculacion) FROM stdin;
-1002003001	Planta
+COPY public.instructores (identi_user, tipo_vinculacion, id_coordinador) FROM stdin;
+1002003001	Planta	1114545747
+1002003004	Planta	29098761
 \.
 
 
@@ -442,6 +464,7 @@ COPY public.instructores (identi_user, tipo_vinculacion) FROM stdin;
 COPY public.instructores_fichas (identi_user, id_ficha, id_competencia) FROM stdin;
 1002003001	3219121	240201524
 1002003001	3147823	240201524
+1002003004	3219121	240201524
 \.
 
 
@@ -495,6 +518,7 @@ COPY public.tipo_novedad (id_tipo_novedad, nom_novedad) FROM stdin;
 5	Reemplazos
 6	Situaciones con el grupo
 7	Recursos para la formación
+8	Otro
 \.
 
 
@@ -514,6 +538,8 @@ COPY public.tipo_novedad_roles (id_rol, id_tipo_novedad) FROM stdin;
 2	5
 2	6
 2	7
+1	8
+2	8
 \.
 
 
@@ -525,20 +551,26 @@ COPY public.tipo_novedad_roles (id_rol, id_tipo_novedad) FROM stdin;
 
 COPY public.usuarios (identi_user, tipo_id_user, nombre1_user, nombre2_user, apellido1_user, apellido2_user, fecha_naci_user, genero_user, correo_user, contrasena_user, estado_user, id_rol) FROM stdin;
 1114004410	TI	María	Angélica	Benavides	Cabezas	2010-03-29	Femenino	benavidescabezas.angelica@gmail.com	Sena123	t	1
-27123456	CC	Carlos	Andrés	Romero	Gómez	1985-06-20	Masculino	carlos.moreno@sena.edu.co	Instructor123	t	2
-25678907	CC	Miguel	Camilo	López	Galán	1998-10-09	Masculino	miguel.López@sena.edu.co	Coordinador123	t	3
 29098761	CC	Miosotis		Cárdenas		1972-06-03	Femenino	Miosotis.Cardenas@sena.edu.co	CoordinadoraIngles001	t	3
-79123456	CC	Carlos	Andrés	Moreno	Gómez	1985-06-20	Masculino	carlos.moreno001@sena.edu.co	Sena1	t	2
-52345678	CC	Diana	Marcela	Torres	Ruiz	1982-09-12	Femenino	diana.torres002@sena.edu.co	Sena2	t	2
-94321678	CC	Jorge	Alberto	Ramírez	Pérez	1979-03-08	Masculino	jorge.ramirez003@sena.edu.co	Sena03	t	2
-66789123	CC	Natalia		Castro	Méndez	1988-12-01	Femenino	natalia.castro004@sena.edu.co	Sena4	t	2
-80234567	CC	Felipe	Eduardo	Rojas		1990-07-15	Masculino	felipe.rojas005@sena.edu.co	Sena12345	t	2
 1002003005	CC	Andrés	Felipe	Vargas	Díaz	2005-04-26	Masculino	andres.vargas005@soy.sena.edu.co	Sena005	t	1
-1002003004	TI	Samuel		Moreno	Rojas	2007-08-17	Masculino	samuel.moreno004@soy.sena.edu.co	Sena004	t	1
 1002003002	TI	Juan	David	Gómez	Castro	2007-11-22	Masculino	juan.gomez002@soy.sena.edu.co	scrypt:32768:8:1$aood7aJGsX6d1HWg$7fc7954f1fed00a1fbca2edd96ed49faf70c8bf3ad68e7b3b796bbcd9552e25b49f0c5b084a3e32a158fff149f93fcb383ab1d845f1599e1d79a19ac2739eff5	t	1
 1002003001	TI	Laura	Isabel	Ramirez		2009-10-21	Femenino	laura.ramirez@sena.edu.co	scrypt:32768:8:1$En20hZs1YpYwLeXN$5b405e44f2b369bdd304c7faadd667eea248bf8ca44a199a76f02f9b35919b30d26dd8c794c2ef36fe4003ccc021588f8010b076f23083fdf7f9c2e0c65b94ee	t	2
 1002003003	TI	Valentina	Sofía	López	Martínez	2008-02-09	Femenino	valentina.lopez003@soy.sena.edu.co	scrypt:32768:8:1$CTaq2yDIMwv0A5Ew$9425196b4462e12d410d18eb3523e0489bf31e656892eb6705bdaa86641aac4bd1ebb8be30c8e953e1a75eb152b91fcf4d2122ce4b2fc516b92be8c5e3b82b06	t	4
 1114545747	TI	Alejandro		Ducuara	Satizabal	2010-06-10	Masculino	ducuarasatizabalalejandro@gmail.com	12345678	t	3
+1002003004	TI	Samuel		Moreno	Rojas	2007-08-17	Masculino	samuel.moreno004@soy.sena.edu.co	Sena004	t	2
+25678907	CC	Miguel	Camilo	López	Galán	1998-10-09	Masculino	miguel.López@sena.edu.co	Coordinador123	t	1
+27123456	CC	Carlos	Andrés	Romero	Gómez	1985-06-20	Masculino	carlos.moreno@sena.edu.co	Instructor123	t	1
+52345678	CC	Diana	Marcela	Torres	Ruiz	1982-09-12	Femenino	diana.torres002@sena.edu.co	Sena2	t	1
+66789123	CC	Natalia		Castro	Méndez	1988-12-01	Femenino	natalia.castro004@sena.edu.co	Sena4	t	1
+79123456	CC	Carlos	Andrés	Moreno	Gómez	1985-06-20	Masculino	carlos.moreno001@sena.edu.co	Sena1	t	1
+80234567	CC	Felipe	Eduardo	Rojas		1990-07-15	Masculino	felipe.rojas005@sena.edu.co	Sena12345	t	1
+94321678	CC	Jorge	Alberto	Ramírez	Pérez	1979-03-08	Masculino	jorge.ramirez003@sena.edu.co	Sena03	t	1
+999900004	CC	Roberto	María	Torres	Prueba	2003-04-15	Femenino	rober.prueba1@example.invalid	scrypt:32768:8:1$XlfbLEY8OyMgh6eZ$873febb33e05704d56f905402fc97d9b0a74248cf9665003543952eefd26a15ee558a45408218dec7e7594b34437376559b5cc01ed8038b70def8b2a0962f69f	t	1
+999900005	CC	Mauricio	Andrés	Gómez	Prueba	2002-09-22	Masculino	mau.prueba2@example.invalid	scrypt:32768:8:1$QRzFSFfzvjnN3XVa$9e89676419d85d4deb6e8334af090f6fb80effd456f36a01332c440d128d8b9148c5126443721bc80804c938395d54c2db2adf913b47916e1d11aaffb746cfc7	t	1
+999900006	TI	Jose	Isabel	Ríos	Prueba	2005-01-08	Femenino	jose.prueba3@example.invalid	scrypt:32768:8:1$KK4F9FCovSdBsMAp$ff62e3381d23e905853f2ce136674fcf74988cbdb1937e94131ecccc07e6932f97b563e145ba9f280b0244a82fc3d991a55c859c689bd0a357cc9e33068abb2b	t	1
+999900014	CC	Roberto	María	Torres	Prueba	2003-04-15	Femenino	rober.prueba1@example.invalid	scrypt:32768:8:1$eNNAXDaFunVlBBug$909953eccf49420218894c35594c03f9d3fdf823801610ea8800f3af1a2f7bb794f22f5b2f826181cdc0f601f9a628f9308d7642733be1630f5a0c9739383923	t	1
+999900015	CC	Mauricio	Andrés	Gómez	Prueba	2002-09-22	Masculino	mau.prueba2@example.invalid	scrypt:32768:8:1$4ODC1LSKr2xQaMw2$b89b43d7c9872523b30f8c3e2a25d2a79d219f8f3fb2d942753cd86342514a4821629a05a85fe5eb5b2864f7e0b423543df94fe2e1bc688ccdf6cc9a73ec3f99	t	1
+999900016	TI	Jose	Isabel	Ríos	Prueba	2005-01-08	Femenino	jose.prueba3@example.invalid	scrypt:32768:8:1$CMWQG5jTkeQg6ubc$b4507ff7f7fe01fac4bb148567de226c2c808cc4448e69464246e1889f02f796f32e0f7620c057d9fed490ade0715674170bada0cb740aaf15aa948e34bf8662	t	1
 \.
 
 
@@ -821,11 +853,11 @@ ALTER TABLE ONLY public.usuarios
     ADD CONSTRAINT usuarios_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol);
 
 
--- Completed on 2026-12-01 14:48:28
+-- Completed on 2026-12-10 11:49:05
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict iF261cjwyBacSMUNehC7TkcShMrQcfThBQRXCLPgG432XY5bAdXj3PzcfSuital
+\unrestrict JGM7Wg3pZU7oW6eVHnfayOArwrkCVu9N0MIFfrfUQGch6UdsN5HstjciaqNtqJa
 

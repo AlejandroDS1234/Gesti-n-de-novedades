@@ -9,6 +9,7 @@ import BaseInstructor from "./BaseInstructor";
 import BaseAprendiz from "./BaseAprendiz";
 import BaseAdministrador from "./BaseAdministrador"
 import Perfil from "../pages/secciones_inicio/Perfil";
+import MisNovedades from "../pages/secciones_inicio/MisNovedades";
 import RutaPorRol from "./RutaPorRol";
 import {
     TableroAdmin,
@@ -30,12 +31,14 @@ function Routes() {
                     <Route index element={<Navigate to="inicio" replace />} />
                     <Route path="inicio" element={<Inicio />}/>
                     <Route path="nueva_novedad" element={<NuevaNovedad />} />
+                    <Route path="mis_novedades" element={<MisNovedades />} />
                     <Route path="perfil" element={<Perfil />} />
                 </Route>
                 <Route path="/aprendiz" element={<BaseAprendiz/>}>
                     <Route index element={<Navigate to="inicio" replace />} />
                     <Route path="inicio" element={<Inicio />}/>
                     <Route path="nueva_novedad" element={<NuevaNovedad />} />
+                    <Route path="mis_novedades" element={<MisNovedades />} />
                     <Route path="perfil" element={<Perfil />} />
                 </Route>
                 {/* Solo el rol Administrador entra aquí */}
