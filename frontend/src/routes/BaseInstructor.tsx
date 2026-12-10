@@ -3,6 +3,7 @@ import Sidebar from "../assets/components/Sidebar";
 import Header from "../assets/components/Header";
 import "../css/inicio.css";
 
+
 function BaseInstructor() {
     return (
     <div className="app-shell">

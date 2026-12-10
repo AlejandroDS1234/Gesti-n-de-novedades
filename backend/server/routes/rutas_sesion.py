@@ -1,5 +1,6 @@
 from flask import Blueprint, request
 from server.core.respuestas import success_response, error_response
+from server.core.database import ejecutar_consulta
 from server.services.servicios_sesion import (
     esta_sesion_guardada,
     obtener_usuario,
@@ -48,4 +49,63 @@ def cerrar_sesion_route():
         message="Sesión cerrada correctamente",
         status_code=200,
         redirigir="/login",
+    )
+
+@sesion_bp.route("/api/perfil", methods=["GET"])
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def perfil_usuario():
+    """Devuelve los datos adicionales del usuario según su rol."""
+    usuario = obtener_usuario()
+    if usuario is None:
+        return error_response("No se encontró el usuario de la sesión", 404)
+
+    identificacion = usuario["identi_user"]
+    rol = (usuario.get("nombre_rol") or "").strip().lower()
+    informacion_rol = {}
+
+    if rol == "aprendiz":
+        ficha = ejecutar_consulta(
+            """SELECT f.id_ficha, f.nom_programa
+               FROM aprendices a
+               INNER JOIN fichas f ON f.id_ficha = a.id_ficha
+               WHERE a.identi_user = %s""",
+            (identificacion,),
+            cantidad="one",
+        )
+        informacion_rol = {"ficha": ficha}
+
+    elif rol == "instructor":
+        fichas = ejecutar_consulta(
+            """SELECT f.id_ficha, f.nom_programa, c.id_competencia, c.nom_competencia
+               FROM instructores_fichas inf
+               INNER JOIN fichas f ON f.id_ficha = inf.id_ficha
+               INNER JOIN competencias c ON c.id_competencia = inf.id_competencia
+               WHERE inf.identi_user = %s
+               ORDER BY f.id_ficha, c.nom_competencia""",
+            (identificacion,),
+        )
+        instructor = ejecutar_consulta(
+            "SELECT tipo_vinculacion FROM instructores WHERE identi_user = %s",
+            (identificacion,),
+            cantidad="one",
+        )
+        informacion_rol = {
+            "fichas": fichas,
+            "tipo_vinculacion": instructor.get("tipo_vinculacion") if instructor else None,
+        }
+
+    elif rol == "coordinador":
+        area = ejecutar_consulta(
+            """SELECT ar.id_area, ar.nom_area
+               FROM coordinadores co
+               INNER JOIN areas ar ON ar.id_area = co.id_area
+               WHERE co.identi_user = %s""",
+            (identificacion,),
+            cantidad="one",
+        )
+        informacion_rol = {"area": area}
+
+    return success_response(
+        data={"rol": usuario.get("nombre_rol"), "informacion_rol": informacion_rol},
+        message="Información adicional del perfil consultada correctamente",
     )

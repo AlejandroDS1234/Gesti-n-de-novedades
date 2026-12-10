@@ -49,3 +49,18 @@ export function useCerrarSesion() {
     },
   });
 }
+
+
+export async function apiPerfil() {
+  const respuesta = await fetch("/api/perfil", { method: "GET" });
+  if (!respuesta.ok) throw new Error("No se pudo consultar la información del perfil");
+  return respuesta.json();
+}
+
+export function usePerfil() {
+  return useQuery({
+    queryKey: ["perfil-usuario"],
+    queryFn: apiPerfil,
+    staleTime: 1000 * 60 * 5,
+  });
+}
