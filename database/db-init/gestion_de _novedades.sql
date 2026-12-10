@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict JGM7Wg3pZU7oW6eVHnfayOArwrkCVu9N0MIFfrfUQGch6UdsN5HstjciaqNtqJa
+\restrict z7zfVVFQTbT57a0atcI7V6ODTpugQ0C9iBgiJdBIKnA4im2dKUP5un9s35QHYbM
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+2)
 -- Dumped by pg_dump version 18.1
 
--- Started on 2026-12-10 11:49:05
+-- Started on 2026-12-10 15:15:37
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -853,11 +853,11 @@ ALTER TABLE ONLY public.usuarios
     ADD CONSTRAINT usuarios_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol);
 
 
--- Completed on 2026-12-10 11:49:05
+-- Completed on 2026-12-10 15:15:38
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict JGM7Wg3pZU7oW6eVHnfayOArwrkCVu9N0MIFfrfUQGch6UdsN5HstjciaqNtqJa
+\unrestrict z7zfVVFQTbT57a0atcI7V6ODTpugQ0C9iBgiJdBIKnA4im2dKUP5un9s35QHYbM
 

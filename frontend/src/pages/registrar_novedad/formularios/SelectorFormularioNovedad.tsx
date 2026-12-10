@@ -144,7 +144,7 @@ export default function SelectorFormularioNovedad() {
     })
   }
 
-  if (sesion.isLoading) return <p className="muted">Cargando el perfil...</p>;
+  if (sesion.isLoading) return <p className="muted">Cargando el novedades...</p>;
   if (!tiposRol) return <p role="alert">No hay tipos de novedad configurados para tu rol.</p>;
 
   return (

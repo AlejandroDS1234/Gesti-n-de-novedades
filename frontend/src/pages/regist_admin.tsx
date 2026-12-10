@@ -14,6 +14,7 @@ function RegistAdmin() {
     const [contraseña, setContraseña] = useState("");
     const [area, setArea] = useState("");
     const estado = true
+    const [rol, setRol] = useState("");
 
     async function enviarDatos() {
         const datos_admin = {
@@ -28,7 +29,8 @@ function RegistAdmin() {
             correo : correo,
             contraseña : contraseña,
             area : area,
-            estado : estado
+            estado : estado,
+            rol : rol
         };
         try {
             //envio de los datos al backend
@@ -141,13 +143,25 @@ function RegistAdmin() {
                         onChange={(e) => setContraseña(e.target.value)}
                         required
                     />
-                    <select
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                        required>
+                    <select 
+                        value={rol}
+                        onChange={(e) => setRol(e.target.value)}
+                        required
+                    >
+                        <option value="">rol</option>
+                        <option value="3">Coordinador</option>
+                        <option value="4">administrador</option>
+                    </select>
+                    {rol === "3" && (
+                        <select
+                            value={area}
+                            onChange={(e) => setArea(e.target.value)}
+                            required
+                        >
                             <option value="">Seleccione Área...</option>
                             <option value="1">sistemas</option>
-                    </select>
+                        </select>
+                    )}
                     <button type="submit" className="boton-ingresar">
                         <span>Registrar Administrador</span>
                     </button>

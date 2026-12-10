@@ -1,60 +1,103 @@
-import { useMemo, useState } from "react";
-import { ESTADOS, claseEstado, formatFecha } from "../../funciones generales";
+import { useSesion } from "../../api/sesion";
+import {
+  useNovedadesUsuario,
+  type DatoNovedad,
+} from "../../api/novedades";
 import "../../css/inicio.css";
 
-export default function MisNovedades() {
-  // const [busqueda, setBusqueda] = useState(busquedaInicial || "");
-  const [filtro, setFiltro] = useState("Todas");
+function mostrarDato(valor: DatoNovedad): string {
+  if (Array.isArray(valor)) return valor.join(", ");
+  if (typeof valor === "object") return valor.nombre;
+  return valor;
+}
 
-  // const filtradas = useMemo(() => novedades.filter((n) => {
-  //   const texto = `${n.titulo} ${n.tipo} ${n.descripcion}`.toLowerCase();
-  //   return texto.includes(busqueda.toLowerCase()) && (filtro === "Todas" || n.estado === filtro);
-  // }), [novedades, busqueda, filtro]);
+function resumirDatos(datos: Record<string, DatoNovedad>): string {
+  return Object.entries(datos)
+    .filter(([, valor]) => {
+      const texto = mostrarDato(valor).trim();
+      return texto.length > 0;
+    })
+    .map(([campo, valor]) => `${campo.replaceAll("_", " ")}: ${mostrarDato(valor)}`)
+    .join(" · ");
+}
+
+function mostrarFecha(fecha: string): string {
+  const fechaConvertida = new Date(fecha);
+  if (Number.isNaN(fechaConvertida.getTime())) return fecha;
+
+  return new Intl.DateTimeFormat("es-CO", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(fechaConvertida);
+}
+
+export default function MisNovedades() {
+  const sesion = useSesion(["identi_user"]);
+  const identiUser = String(sesion.data?.data?.identi_user ?? "");
+  const consulta = useNovedadesUsuario(identiUser);
+  const novedades = consulta.data ?? [];
+
+  if (sesion.isLoading || consulta.isLoading) {
+    return <section className="panel">Cargando tus novedades...</section>;
+  }
+
+  if (sesion.isError || consulta.isError) {
+    return (
+      <section className="panel" role="alert">
+        <h3>No se pudieron cargar tus novedades</h3>
+        <p className="muted">
+          Comprueba tu conexión e inténtalo de nuevo.
+        </p>
+        <button className="btn-secondary" onClick={() => consulta.refetch()}>
+          Reintentar
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h3>Mis reportes</h3>
-          <p className="muted">Consulta y actualiza el estado de tus novedades.</p>
+          <h3>Mis novedades</h3>
+          <p className="muted">Novedades que has registrado.</p>
         </div>
-        <span className="count-badge">0 registros</span>{/*novedades.length*/}
+        <span className="count-badge">{novedades.length} registros</span>
       </div>
-      <div className="toolbar">
-        {/* <label className="search-box"><span>⌕</span>
-          <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar novedad..." />
-        </label> */}
-      </div>
-      {/* {filtradas.length === 0 ? (
+
+      {novedades.length === 0 ? (
         <div className="empty-state">
-          <h4>{novedades.length ? "No encontramos resultados" : "Aún no tienes novedades"}</h4>
-          <p>{novedades.length ? "Prueba con otra búsqueda o cambia el filtro." : "Cuando registres una novedad, aparecerá en esta sección."}</p>
+          <h4>Aún no has registrado novedades</h4>
+          <p>Cuando registres una, aparecerá aquí.</p>
         </div>
-      ) : ( */}
+      ) : (
         <div className="table-wrap">
           <table className="notice-table">
             <thead>
-              <tr><th>Fecha</th><th>Tipo</th><th>Novedad</th><th>Prioridad</th><th>Estado</th></tr>
+              <tr>
+                <th>Fecha de registro</th>
+                <th>Tipo</th>
+                <th>Categoría</th>
+                <th>Información</th>
+                <th>Evidencias</th>
+              </tr>
             </thead>
             <tbody>
-              {/* {filtradas.map((n) => (
-                <tr key={n.id}>
-                  <td>{formatFecha(n.fecha)}</td>
-                  <td>{n.tipo}</td>
-                  <td><strong>{n.titulo}</strong><span className="table-description">{n.descripcion}</span></td>
-                  <td><span className={`priority ${n.prioridad.toLowerCase()}`}>{n.prioridad}</span></td>
-                  <td>
-                    <select className={claseEstado(n.estado)} value={n.estado}
-                      onChange={(e) => onEstado(n.id, e.target.value)} aria-label={`Cambiar estado de ${n.titulo}`}>
-                      {ESTADOS.map((e) => <option key={e}>{e}</option>)}
-                    </select>
+              {novedades.map((novedad) => (
+                <tr key={novedad._id}>
+                  <td>{mostrarFecha(novedad.fecha_registro)}</td>
+                  <td>{novedad.tipo_nombre}</td>
+                  <td>{novedad.categoria_nombre ?? "—"}</td>
+                  <td className="table-description">
+                    {resumirDatos(novedad.datos) || "Sin información adicional"}
                   </td>
+                  <td>{novedad.soportes?.length ?? 0}</td>
                 </tr>
-              ))} */}
+              ))}
             </tbody>
           </table>
         </div>
-      {/* )} */}
+      )}
     </section>
   );
 }

@@ -11,6 +11,23 @@ type RespuestaOpciones = {
   message?: string;
 };
 
+export type DatoNovedad = string | string[] | { id: string; nombre: string };
+
+export type NovedadUsuario = {
+  _id: string;
+  fecha_registro: string;
+  tipo_nombre: string;
+  categoria_nombre?: string;
+  datos: Record<string, DatoNovedad>;
+  soportes?: { nombre_original?: string; nombre_guardado?: string }[];
+};
+
+type RespuestaNovedades = {
+  success: boolean;
+  data?: NovedadUsuario[];
+  message?: string;
+};
+
 // -----------------------------------------------------------
 
 async function consultarOpciones(
@@ -63,5 +80,22 @@ async function enviarNovedad(datos: FormData) {
 export function useRegistrarNovedad() {
   return useMutation({
     mutationFn: (datos: FormData) => enviarNovedad(datos),
+  });
+}
+
+async function consultarNovedadesUsuario(): Promise<NovedadUsuario[]> {
+  const respuesta = await fetch("/api/mis_novedades");
+  const resultado = (await respuesta.json()) as RespuestaNovedades;
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudieron consultar tus novedades.");
+  }
+  return resultado.data;
+}
+
+export function useNovedadesUsuario(identiUser: string) {
+  return useQuery({
+    queryKey: ["novedades-usuario", identiUser],
+    queryFn: consultarNovedadesUsuario,
+    enabled: Boolean(identiUser),
   });
 }

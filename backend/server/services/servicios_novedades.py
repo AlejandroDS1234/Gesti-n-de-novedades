@@ -81,6 +81,24 @@ def _serializar(doc):
     return doc
 
 
+def obtener_novedades_usuario(identi_user):
+    """Devuelve las novedades creadas por el usuario, de la más reciente a la más antigua."""
+    if not identi_user:
+        return []
+
+    novedades = coleccion_novedades.find(
+        {"autor.identi_user": str(identi_user)},
+        {
+            "fecha_registro": 1,
+            "tipo_nombre": 1,
+            "categoria_nombre": 1,
+            "datos": 1,
+            "soportes.nombre_original": 1,
+        },
+    ).sort("fecha_registro", DESCENDING)
+    return [_serializar(dict(novedad)) for novedad in novedades]
+
+
 def guardar_novedad(
     identi_user,
     id_rol,

@@ -7,6 +7,7 @@ from server.core.respuestas import error_response, success_response
 from server.services.servicios_novedades import (
     guardar_novedad,
     lista_por_fuente,
+    obtener_novedades_usuario,
 )
 from server.services.servicios_sesion import (
     esta_sesion_guardada,
@@ -43,6 +44,26 @@ def opciones_prueba(fuente: str):
     return success_response(
         data=opciones,
         message=f"Opciones ficticias de {fuente} obtenidas correctamente",
+    )
+
+
+@novedades_bp.route("/api/mis_novedades", methods=["GET"])
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def mis_novedades():
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        novedades = obtener_novedades_usuario(identi_user)
+    except Exception:
+        current_app.logger.exception("Error al consultar las novedades del usuario")
+        return error_response("No se pudieron consultar tus novedades", 500)
+
+    return success_response(
+        data=novedades,
+        message="Tus novedades se consultaron correctamente",
     )
 
 
