@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSesion } from "../../api/sesion"; 
 import { useNavigate, useLocation } from "react-router-dom";
+import CambioContrasenaModal from "./CambioContrasenaModal";
 
 export default function Header() {
   const TEMA_KEY = "cbi-tema";
@@ -28,6 +29,7 @@ export default function Header() {
 //   }
 
   return (
+    <>
     <header className="topbar">
       <form className="top-search">{/*onSubmit={enviar}*/}
         <span>⌕</span>
@@ -52,5 +54,7 @@ export default function Header() {
         </button>
       </div>
     </header>
+    <CambioContrasenaModal />
+    </>
   );
 }

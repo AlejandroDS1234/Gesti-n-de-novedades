@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { listUsuarios } from "../api";
+import { cambiarEstadoAprendiz, listUsuarios, restablecerContrasenaUsuario } from "../api";
 import { Badge, EmptyState, Icon, PageHeader, useAsync } from "../components";
 
 const POR_PAGINA = 8;
@@ -16,17 +16,55 @@ export default function Usuarios({ go }) {
   const [rol, setRol] = useState("todos");
   const [estado, setEstado] = useState("todos");
   const [pagina, setPagina] = useState(1);
+  const [restableciendo, setRestableciendo] = useState(null);
+  const [mensajeClave, setMensajeClave] = useState("");
+  const [errorClave, setErrorClave] = useState("");
+  const [estadosActualizados, setEstadosActualizados] = useState({});
+  const [estadoActualizando, setEstadoActualizando] = useState(null);
+
+  async function restablecerClave(identificacion) {
+    setRestableciendo(identificacion);
+    setMensajeClave("");
+    setErrorClave("");
+    try {
+      await restablecerContrasenaUsuario(identificacion);
+      setMensajeClave(`La contraseña de ${identificacion} ahora es sena001.`);
+    } catch (e) {
+      setErrorClave(e instanceof Error ? e.message : "No se pudo restablecer la contraseña.");
+    } finally {
+      setRestableciendo(null);
+    }
+  }
+
+  async function alternarEstado(u) {
+    setEstadoActualizando(u.id);
+    setMensajeClave("");
+    setErrorClave("");
+    try {
+      const respuesta = await cambiarEstadoAprendiz(u.id);
+      setEstadosActualizados((actuales) => ({
+        ...actuales,
+        [u.id]: respuesta.data.estado_user ? "activo" : "inactivo",
+      }));
+      setMensajeClave(`El aprendiz ${u.documento} ahora está ${respuesta.data.estado_user ? "activo" : "inactivo"}.`);
+    } catch (e) {
+      setErrorClave(e instanceof Error ? e.message : "No se pudo actualizar el estado.");
+    } finally {
+      setEstadoActualizando(null);
+    }
+  }
 
   const filtrados = useMemo(() => {
     if (!data) return [];
     const q = normaliza(texto);
     return data.filter((u) => {
+      const estadoUsuario = estadosActualizados[u.id] ?? u.estado;
       if (rol !== "todos" && u.rol !== rol) return false;
-      if (estado !== "todos" && u.estado !== estado) return false;
+      if (estado !== "todos" && estadoUsuario !== estado) return false;
       if (!q) return true;
       return normaliza(`${u.nombres} ${u.apellidos} ${u.documento} ${u.correo} ${u.ficha}`).includes(q);
     });
-  }, [data, texto, rol, estado]);
+  }, [data, texto, rol, estado, estadosActualizados]);
 
   const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
   const actual = Math.min(pagina, paginas);
@@ -81,6 +119,8 @@ export default function Usuarios({ go }) {
 
       {loading && <p className="adm-muted">Cargando usuarios…</p>}
       {error && <EmptyState title="No pudimos cargar los usuarios" text={error} />}
+      {mensajeClave && <p className="adm-muted" role="status">{mensajeClave}</p>}
+      {errorClave && <p className="alert" role="alert">{errorClave}</p>}
 
       {!loading && !error && filtrados.length === 0 && (
         <EmptyState
@@ -106,6 +146,7 @@ export default function Usuarios({ go }) {
                   <th>Rol</th>
                   <th>Ficha</th>
                   <th>Estado</th>
+                  <th>Contraseña</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,7 +161,38 @@ export default function Usuarios({ go }) {
                     <td>{u.correo}</td>
                     <td><Badge>{u.rol}</Badge></td>
                     <td>{u.ficha || "—"}</td>
-                    <td><Badge>{u.estado}</Badge></td>
+                    <td>
+                      {u.rol === "aprendiz" ? (
+                        <button
+                          type="button"
+                          className="adm-state-button"
+                          disabled={estadoActualizando !== null}
+                          aria-label={`Cambiar estado de ${u.nombres} ${u.apellidos}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            alternarEstado(u);
+                          }}
+                        >
+                          {estadoActualizando === u.id ? "Actualizando…" : <Badge>{estadosActualizados[u.id] ?? u.estado}</Badge>}
+                        </button>
+                      ) : (
+                        <Badge>{u.estado}</Badge>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        type="button"
+                        disabled={restableciendo !== null}
+                        aria-label={`Restablecer contraseña de ${u.nombres} ${u.apellidos}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          restablecerClave(u.id);
+                        }}
+                      >
+                        {restableciendo === u.id ? "Restableciendo…" : "Restablecer"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

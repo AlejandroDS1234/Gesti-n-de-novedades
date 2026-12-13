@@ -1,6 +1,7 @@
-from flask import Blueprint, request
+from flask import Blueprint, request, session
 from server.core.respuestas import success_response, error_response
-from server.core.database import ejecutar_consulta
+from server.core.database import ejecutar_comando, ejecutar_consulta
+from werkzeug.security import generate_password_hash
 from server.services.servicios_sesion import (
     esta_sesion_guardada,
     obtener_usuario,
@@ -109,3 +110,18 @@ def perfil_usuario():
         data={"rol": usuario.get("nombre_rol"), "informacion_rol": informacion_rol},
         message="Información adicional del perfil consultada correctamente",
     )
+
+
+@sesion_bp.route("/api/contrasena/cambiar", methods=["POST"])
+@necesita("una sesión activa", esta_sesion_guardada, redireccion="/login")
+def cambiar_contrasena():
+    datos = request.get_json(silent=True) or {}
+    nueva = datos.get("contrasena")
+    if not isinstance(nueva, str) or len(nueva) < 8:
+        return error_response("La contraseña debe tener al menos 8 caracteres", 400)
+
+    ejecutar_comando(
+        "UPDATE usuarios SET contrasena_user = %s WHERE identi_user = %s",
+        (generate_password_hash(nueva), session["identificacion"]),
+    )
+    return success_response(message="La contraseña se cambió correctamente")
