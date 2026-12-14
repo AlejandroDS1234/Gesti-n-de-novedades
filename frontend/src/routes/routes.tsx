@@ -18,6 +18,7 @@ import {
     ResultadoCargaAdmin,
     DetalleUsuarioAdmin,
     FormularioUsuarioAdmin,
+    DependenciasAdmin,
 } from "../admin/PaginasAdmin";
 
 
@@ -53,6 +54,7 @@ function Routes() {
                         <Route path="usuarios/:id" element={<DetalleUsuarioAdmin />} />
                         <Route path="usuarios/:id/editar" element={<FormularioUsuarioAdmin />} />
                         <Route path="registrar" element={<RegistAdmin />} />
+                        <Route path="dependencias" element={<DependenciasAdmin />} />
                         <Route path="perfil" element={<Perfil />} />
                     </Route>
                 </Route>

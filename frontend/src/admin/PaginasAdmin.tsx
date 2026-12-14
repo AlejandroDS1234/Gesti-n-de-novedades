@@ -7,6 +7,7 @@ import CargaUsuarios from "./pages/CargaUsuarios";
 import ResultadoCarga from "./pages/ResultadoCarga";
 import DetalleUsuario from "./pages/DetalleUsuario";
 import FormularioUsuario from "./pages/FormularioUsuario";
+import Dependencias from "./pages/Dependencias";
 
 const BASE = "/administrador";
 
@@ -114,6 +115,14 @@ export function FormularioUsuarioAdmin() {
   return (
     <Marco>
       <FormularioUsuario key={id ?? "nuevo"} go={go} id={id} />
+    </Marco>
+  );
+}
+
+export function DependenciasAdmin() {
+  return (
+    <Marco>
+      <Dependencias />
     </Marco>
   );
 }

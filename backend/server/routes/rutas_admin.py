@@ -1,6 +1,6 @@
 from collections import Counter
 
-from flask import Blueprint, current_app
+from flask import Blueprint, current_app, request
 
 from server.core.database import coleccion_novedades, ejecutar_comando, ejecutar_consulta
 from server.core.decoradores import necesita
@@ -53,6 +53,119 @@ def _top_items(contador, nombres, tipo):
 def es_administrador():
     usuario = obtener_usuario()
     return bool(usuario and usuario.get("id_rol") == 4)
+
+
+def _proteger_admin(funcion):
+    return necesita(
+        "una sesión de administrador",
+        lambda: esta_sesion_guardada() and es_administrador(),
+        redireccion="/login",
+    )(funcion)
+
+
+@admin_bp.route("/api/admin/dependencias", methods=["GET"])
+@_proteger_admin
+def listar_dependencias():
+    return success_response(
+        data={
+            "areas": ejecutar_consulta("SELECT id_area, nom_area FROM areas ORDER BY nom_area"),
+            "sedes": ejecutar_consulta("SELECT id_sede, nombre_sede, direccion, id_ciudad FROM sedes ORDER BY nombre_sede"),
+            "ambientes": ejecutar_consulta(
+                """SELECT a.id_ambiente, a.nombre_ambiente, a.id_sede, s.nombre_sede
+                   FROM ambientes a JOIN sedes s ON s.id_sede = a.id_sede
+                   ORDER BY s.nombre_sede, a.nombre_ambiente"""
+            ),
+            "ciudades": ejecutar_consulta("SELECT id_ciudad, nombre_ciudad FROM ciudades ORDER BY nombre_ciudad"),
+        },
+        message="Dependencias consultadas correctamente",
+    )
+
+
+@admin_bp.route("/api/admin/dependencias/areas", methods=["POST"])
+@_proteger_admin
+def crear_area():
+    nombre = (request.get_json(silent=True) or {}).get("nombre", "").strip()
+    if not nombre:
+        return error_response("Escribe el nombre del área", 400)
+    try:
+        ejecutar_comando(
+            "INSERT INTO areas (id_area, nom_area) VALUES ((SELECT COALESCE(MAX(id_area), 0) + 1 FROM areas), %s)",
+            (nombre,),
+        )
+    except Exception:
+        current_app.logger.exception("No se pudo registrar el área")
+        return error_response("No se pudo registrar el área", 400)
+    return success_response(message="Área registrada correctamente")
+
+
+@admin_bp.route("/api/admin/dependencias/areas/<int:id_area>", methods=["DELETE"])
+@_proteger_admin
+def eliminar_area(id_area):
+    referencias = ejecutar_consulta("SELECT 1 FROM coordinadores WHERE id_area = %s LIMIT 1", (id_area,), cantidad="one")
+    if referencias:
+        return error_response("No se puede eliminar: hay coordinadores asociados a esta área", 409)
+    ejecutar_comando("DELETE FROM areas WHERE id_area = %s", (id_area,))
+    return success_response(message="Área eliminada correctamente")
+
+
+@admin_bp.route("/api/admin/dependencias/sedes", methods=["POST"])
+@_proteger_admin
+def crear_sede():
+    datos = request.get_json(silent=True) or {}
+    nombre = str(datos.get("nombre", "")).strip()
+    direccion = str(datos.get("direccion", "")).strip()
+    ciudad = str(datos.get("id_ciudad", "")).strip()
+    if not nombre or not direccion or not ciudad:
+        return error_response("Completa el nombre, la dirección y la ciudad", 400)
+    try:
+        ejecutar_comando(
+            "INSERT INTO sedes (id_sede, nombre_sede, direccion, id_ciudad) VALUES ((SELECT COALESCE(MAX(id_sede), 0) + 1 FROM sedes), %s, %s, %s)",
+            (nombre, direccion, ciudad),
+        )
+    except Exception:
+        current_app.logger.exception("No se pudo registrar la sede")
+        return error_response("No se pudo registrar la sede; verifica que la ciudad exista", 400)
+    return success_response(message="Sede registrada correctamente")
+
+
+@admin_bp.route("/api/admin/dependencias/sedes/<int:id_sede>", methods=["DELETE"])
+@_proteger_admin
+def eliminar_sede(id_sede):
+    referencias = ejecutar_consulta("SELECT 1 FROM ambientes WHERE id_sede = %s LIMIT 1", (id_sede,), cantidad="one")
+    if referencias:
+        return error_response("No se puede eliminar: primero elimina sus ambientes", 409)
+    ejecutar_comando("DELETE FROM sedes WHERE id_sede = %s", (id_sede,))
+    return success_response(message="Sede eliminada correctamente")
+
+
+@admin_bp.route("/api/admin/dependencias/ambientes", methods=["POST"])
+@_proteger_admin
+def crear_ambiente():
+    datos = request.get_json(silent=True) or {}
+    identificador = str(datos.get("id", "")).strip()
+    nombre = str(datos.get("nombre", "")).strip()
+    try:
+        id_sede = int(datos.get("id_sede"))
+    except (TypeError, ValueError):
+        return error_response("Selecciona una sede", 400)
+    if not identificador or not nombre:
+        return error_response("Completa el código y el nombre del ambiente", 400)
+    try:
+        ejecutar_comando(
+            "INSERT INTO ambientes (id_ambiente, nombre_ambiente, id_sede) VALUES (%s, %s, %s)",
+            (identificador, nombre, id_sede),
+        )
+    except Exception:
+        current_app.logger.exception("No se pudo registrar el ambiente")
+        return error_response("No se pudo registrar el ambiente; verifica que el código no esté repetido", 400)
+    return success_response(message="Ambiente registrado correctamente")
+
+
+@admin_bp.route("/api/admin/dependencias/ambientes/<string:id_ambiente>", methods=["DELETE"])
+@_proteger_admin
+def eliminar_ambiente(id_ambiente):
+    ejecutar_comando("DELETE FROM ambientes WHERE id_ambiente = %s", (id_ambiente,))
+    return success_response(message="Ambiente eliminado correctamente")
 
 
 @admin_bp.route("/api/admin/usuarios", methods=["GET"])
