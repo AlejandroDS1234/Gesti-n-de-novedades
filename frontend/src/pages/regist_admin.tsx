@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "../css/login.css";
 
 function RegistAdmin() {
@@ -15,6 +15,14 @@ function RegistAdmin() {
     const [area, setArea] = useState("");
     const estado = true
     const [rol, setRol] = useState("");
+    const [areas, setAreas] = useState<{ id_area: number; nom_area: string }[]>([]);
+
+    useEffect(() => {
+        fetch("/api/admin/dependencias")
+            .then((respuesta) => respuesta.json())
+            .then((respuesta) => setAreas(respuesta.data?.areas ?? []))
+            .catch(() => setAreas([]));
+    }, []);
 
     async function enviarDatos() {
         const datos_admin = {
@@ -159,7 +167,9 @@ function RegistAdmin() {
                             required
                         >
                             <option value="">Seleccione Área...</option>
-                            <option value="1">sistemas</option>
+                        {areas.map((item) => (
+                            <option key={item.id_area} value={item.id_area}>{item.nom_area}</option>
+                        ))}
                         </select>
                     )}
                     <button type="submit" className="boton-ingresar">

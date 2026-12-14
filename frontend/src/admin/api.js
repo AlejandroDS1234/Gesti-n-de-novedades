@@ -38,44 +38,11 @@ let usuariosMock = [
   { id: 12, tipoDoc: "CC", documento: "1130987654", nombres: "Natalia", apellidos: "Bermúdez Ríos", correo: "nbermudez@misena.edu.co", telefono: "3134567890", rol: "aprendiz", ficha: "2879541", estado: "activo" },
 ];
 
-const resumenMock = {
-  totales: { registradas: 128, sinLeer: 23, leidas: 105, respondidas: 74 },
-  porAmbiente: [
-    { label: "Ambiente 107", value: 18 },
-    { label: "Lab. Biotecnología", value: 14 },
-    { label: "Sala de sistemas", value: 11 },
-    { label: "Ambiente 204", value: 9 },
-    { label: "Taller", value: 6 },
-  ],
-  porInstructor: [
-    { label: "Instructor 1", value: 12 },
-    { label: "Instructor 2", value: 10 },
-    { label: "Instructor 3", value: 8 },
-    { label: "Instructor 4", value: 6 },
-    { label: "Instructor 5", value: 4 },
-  ],
-  porFicha: [
-    { label: "Ficha 1", value: 22 },
-    { label: "Ficha 2", value: 17 },
-    { label: "Ficha 3", value: 13 },
-    { label: "Ficha 4", value: 9 },
-    { label: "Ficha 5", value: 5 },
-  ],
-  ultimas: [
-    { fecha: "18/11/2026", tipo: "Aprendiz", generador: "Aprendiz · Ficha 1", destinatario: "Instructores de la ficha", estado: "sin leer" },
-    { fecha: "17/11/2026", tipo: "Instructor", generador: "Instructor 2", destinatario: "Coordinador académico", estado: "respondida" },
-    { fecha: "17/11/2026", tipo: "Ambiente", generador: "Ambiente 107 · Sede industrial", destinatario: "Por definir", estado: "sin leer" },
-    { fecha: "15/11/2026", tipo: "Aprendiz", generador: "Aprendiz · Ficha 3", destinatario: "Instructores de la ficha", estado: "leída" },
-    { fecha: "14/11/2026", tipo: "Instructor", generador: "Instructor 4", destinatario: "Coordinador académico", estado: "leída" },
-  ],
-};
-
 /* ---------- API pública ---------- */
 
 export async function getResumen() {
-  if (!USE_MOCK) return http("/admin/resumen");
-  await wait();
-  return resumenMock;
+  const respuesta = await http("/api/admin/resumen");
+  return respuesta.data;
 }
 
 export async function listUsuarios() {
@@ -91,6 +58,20 @@ export async function listUsuarios() {
     ficha: u.id_ficha ? `${u.id_ficha}${u.nom_programa ? ` — ${u.nom_programa}` : ""}` : "",
     estado: u.estado_user ? "activo" : "inactivo",
   }));
+}
+
+export async function restablecerContrasenaUsuario(identificacion) {
+  return http(
+    `/api/admin/usuarios/${encodeURIComponent(identificacion)}/restablecer-contrasena`,
+    { method: "POST" },
+  );
+}
+
+export async function cambiarEstadoAprendiz(identificacion) {
+  return http(
+    `/api/admin/usuarios/${encodeURIComponent(identificacion)}/estado`,
+    { method: "POST" },
+  );
 }
 
 export async function getUsuario(id) {

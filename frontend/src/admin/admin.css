@@ -431,6 +431,11 @@
 /* ---------- Formulario ---------- */
 
 .adm .adm-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+.adm .adm-form { display: grid; gap: 12px; margin-bottom: 18px; }
+.adm .adm-dependencias-list { display: grid; gap: 8px; }
+.adm .adm-dependencia { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.adm .adm-dependencia span { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.adm .adm-dependencia small { display: block; color: var(--muted); font-weight: 400; }
 .adm .adm-field { display: flex; flex-direction: column; gap: 6px; }
 .adm .adm-field label { font-size: 13px; font-weight: 800; }
 .adm .adm-field input,
@@ -489,3 +494,6 @@
   --head: var(--th-bg);
   --input: var(--input-bg);
 }
+.adm-state-button { padding: 0; border: 0; background: transparent; cursor: pointer; }
+.adm-state-button:disabled { cursor: wait; opacity: .65; }
+.adm-state-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 999px; }

@@ -394,6 +394,12 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; color: var(--text); font
 .notice-detail-section p, .notice-detail-section li { color: var(--td); font-size: 13px; line-height: 1.6; }
 .notice-detail-section p { margin: 0; white-space: pre-wrap; }
 .notif-detail-action { margin-top: 10px; }
+.cambio-contrasena-modal { position: relative; }
+.cambio-contrasena-cerrar { position: absolute; top: 12px; right: 14px; border: 0; background: transparent; color: var(--muted); font-size: 24px; cursor: pointer; }
+.cambio-contrasena-form { display: grid; gap: 10px; }
+.cambio-contrasena-form label { color: var(--muted); font-size: 12px; font-weight: 700; }
+.cambio-contrasena-form input { min-height: 42px; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 9px; background: var(--input-bg); color: var(--text); }
+.cambio-contrasena-error { margin: 0; color: var(--tag-red-fg); font-size: 13px; }
 @media (max-width: 600px) {
   .notice-detail-grid { grid-template-columns: 1fr; }
   .reusable-modal { padding: 16px; }

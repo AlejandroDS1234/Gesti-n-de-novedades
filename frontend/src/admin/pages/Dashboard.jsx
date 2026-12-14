@@ -8,7 +8,10 @@ export default function Dashboard() {
   if (error) return <EmptyState title="No pudimos cargar el tablero" text={error} />;
 
   const { totales, porAmbiente, porInstructor, porFicha, ultimas } = data;
-  const pctLeidas = Math.round((totales.leidas / totales.registradas) * 100);
+  const totalDestinatarios = totales.leidas + totales.sinLeer;
+  const pctLeidas = totalDestinatarios
+    ? Math.round((totales.leidas / totalDestinatarios) * 100)
+    : 0;
 
   return (
     <>
@@ -19,8 +22,8 @@ export default function Dashboard() {
 
       <section className="grid grid-4">
         <StatCard icon="file" tone="blue" value={totales.registradas} label="Novedades registradas" />
-        <StatCard icon="eye" tone="yellow" value={totales.sinLeer} label="Sin leer" />
-        <StatCard icon="check" tone="cyan" value={totales.leidas} label="Leídas" />
+        <StatCard icon="eye" tone="yellow" value={totales.sinLeer} label="Destinatarios sin leer" />
+        <StatCard icon="check" tone="cyan" value={totales.leidas} label="Destinatarios que leyeron" />
         <StatCard icon="message" tone="green" value={totales.respondidas} label="Respondidas" />
       </section>
 
@@ -32,11 +35,11 @@ export default function Dashboard() {
 
       <section className="grid grid-bottom">
         <div className="card">
-          <h2 className="card-title">Leídas vs. sin leer</h2>
+          <h2 className="card-title">Lecturas de destinatarios</h2>
           <Donut percent={pctLeidas} caption="leídas" />
           <ul className="legend">
-            <li><i className="adm-dot adm-dot-accent" /> Leídas · {totales.leidas}</li>
-            <li><i className="adm-dot adm-dot-yellow" /> Sin leer · {totales.sinLeer}</li>
+            <li><i className="adm-dot adm-dot-accent" /> Leído · {totales.leidas}</li>
+            <li><i className="adm-dot adm-dot-yellow" /> Pendiente de lectura · {totales.sinLeer}</li>
           </ul>
           <p className="adm-muted adm-small">Respondidas por coordinadores · {totales.respondidas}</p>
         </div>
