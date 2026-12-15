@@ -16,7 +16,7 @@ export default function Header() {
       return "oscuro";
     }
   });
-  const { data } = useSesion(["nombre_rol", "nombre1_user", "identi_user"]);
+  const { data } = useSesion(["nombre_rol", "nombre1_user", "identi_user", "id_rol"]);
   const contadorNoLeidas = useContadorNovedadesNoLeidas(
     String(data?.data?.identi_user ?? ""),
   );
@@ -60,6 +60,7 @@ export default function Header() {
               {tema === "oscuro" ? "Modo claro" : "Modo oscuro"}
             </span>
           </button>
+          {data?.data?.id_rol != 4 && 
           <button
             className="bell"
             type="button"
@@ -107,6 +108,7 @@ export default function Header() {
               </div>
             )}
           </button>
+}
           <button
             className="user-chip"
             onClick={() => {
