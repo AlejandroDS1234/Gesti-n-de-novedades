@@ -53,7 +53,8 @@ export default function Header() {
                 ? "Cambiar a modo claro"
                 : "Cambiar a modo oscuro"
             }
-          >
+          >  
+          {/* hi */}
             <span>{tema === "oscuro" ? "☀" : "☾"}</span>
             <span className="theme-label">
               {tema === "oscuro" ? "Modo claro" : "Modo oscuro"}
@@ -100,7 +101,7 @@ export default function Header() {
                 <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
                 <path d="M4 2C2.8 3.7 2 5.7 2 8" />
               </svg>
-             
+              
                 <span className="notification-badge">{contadorNoLeidas.data}</span>
             
               </div>
