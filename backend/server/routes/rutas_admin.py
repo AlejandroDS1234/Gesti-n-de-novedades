@@ -2,7 +2,12 @@ from collections import Counter
 
 from flask import Blueprint, current_app, request
 
-from server.core.database import coleccion_novedades, ejecutar_comando, ejecutar_consulta
+from server.core.database import (
+    coleccion_novedades,
+    ejecutar_comando,
+    ejecutar_consulta,
+    ejecutar_transaccion,
+)
 from server.core.decoradores import necesita
 from server.core.respuestas import error_response, success_response
 from server.services.servicios_sesion import (
@@ -63,6 +68,59 @@ def _proteger_admin(funcion):
     )(funcion)
 
 
+def _grupos_duplicados(tipo):
+    consultas = {
+        "usuarios": (
+            """SELECT identi_user AS id,
+                      CONCAT_WS(' ', nombre1_user, nombre2_user, apellido1_user, apellido2_user) AS nombre,
+                      correo_user AS detalle
+               FROM usuarios WHERE BTRIM(COALESCE(correo_user, '')) <> ''""",
+            lambda fila: fila["detalle"].strip().casefold(),
+            "Correo electrónico repetido",
+        ),
+        "areas": (
+            "SELECT id_area AS id, nom_area AS nombre, nom_area AS detalle FROM areas",
+            lambda fila: fila["nombre"].strip().casefold(),
+            "Nombre de área repetido",
+        ),
+        "sedes": (
+            """SELECT s.id_sede AS id, s.nombre_sede AS nombre,
+                      CONCAT_WS(' · ', s.direccion, c.nombre_ciudad) AS detalle,
+                      s.direccion, COALESCE(s.id_ciudad, '') AS id_ciudad
+               FROM sedes s LEFT JOIN ciudades c ON c.id_ciudad = s.id_ciudad""",
+            lambda fila: (fila["nombre"].strip().casefold(), fila["direccion"].strip().casefold(), fila["id_ciudad"]),
+            "Mismo nombre, dirección y ciudad",
+        ),
+        "ambientes": (
+            """SELECT a.id_ambiente AS id, a.nombre_ambiente AS nombre, s.nombre_sede AS detalle,
+                      a.id_sede
+               FROM ambientes a JOIN sedes s ON s.id_sede = a.id_sede""",
+            lambda fila: (fila["nombre"].strip().casefold(), fila["id_sede"]),
+            "Mismo nombre de ambiente en la misma sede",
+        ),
+    }
+    consulta, obtener_clave, criterio = consultas[tipo]
+    grupos = {}
+    for fila in ejecutar_consulta(consulta):
+        clave = obtener_clave(fila)
+        grupos.setdefault(clave, []).append(
+            {"id": str(fila["id"]), "nombre": fila["nombre"], "detalle": fila["detalle"]}
+        )
+    return [
+        {"tipo": tipo, "criterio": criterio, "registros": registros}
+        for registros in grupos.values()
+        if len(registros) > 1
+    ]
+
+
+def obtener_inconsistencias():
+    return [
+        grupo
+        for tipo in ("usuarios", "areas", "sedes", "ambientes")
+        for grupo in _grupos_duplicados(tipo)
+    ]
+
+
 @admin_bp.route("/api/admin/dependencias", methods=["GET"])
 @_proteger_admin
 def listar_dependencias():
@@ -79,6 +137,74 @@ def listar_dependencias():
         },
         message="Dependencias consultadas correctamente",
     )
+
+
+@admin_bp.route("/api/admin/inconsistencias", methods=["GET"])
+@_proteger_admin
+def listar_inconsistencias():
+    try:
+        datos = obtener_inconsistencias()
+    except Exception:
+        current_app.logger.exception("No se pudieron revisar las inconsistencias de carga")
+        return error_response("No se pudieron revisar las inconsistencias", 500)
+    return success_response(data=datos, message="Inconsistencias consultadas correctamente")
+
+
+@admin_bp.route("/api/admin/inconsistencias/<string:tipo>/eliminar", methods=["POST"])
+@_proteger_admin
+def eliminar_duplicados(tipo):
+    tablas = {
+        "usuarios": ("usuarios", "identi_user"),
+        "areas": ("areas", "id_area"),
+        "sedes": ("sedes", "id_sede"),
+        "ambientes": ("ambientes", "id_ambiente"),
+    }
+    if tipo not in tablas:
+        return error_response("Tipo de registro desconocido", 404)
+
+    ids = list(dict.fromkeys(str(valor).strip() for valor in (request.get_json(silent=True) or {}).get("ids", []) if str(valor).strip()))
+    if not ids:
+        return error_response("Selecciona al menos un registro", 400)
+
+    grupos = _grupos_duplicados(tipo)
+    grupos_seleccionados = [
+        grupo for grupo in grupos
+        if set(ids).issubset({registro["id"] for registro in grupo["registros"]})
+    ]
+    if not grupos_seleccionados:
+        return error_response("Los registros ya no forman parte de un grupo duplicado", 409)
+
+    if tipo in ("usuarios", "areas", "sedes"):
+        consultas_referencias = {
+            "usuarios": """SELECT EXISTS(SELECT 1 FROM aprendices WHERE identi_user = %s)
+                               OR EXISTS(SELECT 1 FROM coordinadores WHERE identi_user = %s)
+                               OR EXISTS(SELECT 1 FROM instructores WHERE identi_user = %s)
+                               OR EXISTS(SELECT 1 FROM instructores_fichas WHERE identi_user = %s)
+                               OR EXISTS(SELECT 1 FROM novedades WHERE usuarios = %s) AS usado""",
+            "areas": "SELECT EXISTS(SELECT 1 FROM coordinadores WHERE id_area = %s) AS usado",
+            "sedes": "SELECT EXISTS(SELECT 1 FROM ambientes WHERE id_sede = %s) AS usado",
+        }
+        for identificador in ids:
+            parametro = int(identificador) if tipo in ("areas", "sedes") else identificador
+            parametros = (parametro,) * (5 if tipo == "usuarios" else 1)
+            referencias = ejecutar_consulta(consultas_referencias[tipo], parametros, cantidad="one")
+            if referencias and referencias["usado"]:
+                return error_response(
+                    "No se pueden eliminar todos los seleccionados: alguno tiene registros relacionados. Quita esa selección e inténtalo de nuevo.",
+                    409,
+                )
+
+    tabla, columna = tablas[tipo]
+    consultas = [
+        (f"DELETE FROM {tabla} WHERE {columna} = %s", (int(valor) if tipo in ("areas", "sedes") else valor,))
+        for valor in ids
+    ]
+    try:
+        ejecutar_transaccion(consultas)
+    except Exception:
+        current_app.logger.exception("No se pudieron eliminar los registros duplicados")
+        return error_response("No se pudieron eliminar los registros seleccionados", 409)
+    return success_response(message=f"Se eliminaron {len(ids)} registros seleccionados")
 
 
 @admin_bp.route("/api/admin/dependencias/areas", methods=["POST"])
