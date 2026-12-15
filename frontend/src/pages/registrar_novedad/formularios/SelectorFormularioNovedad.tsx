@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSesion } from "../../../api/sesion";
 import {
   CampoFormulario,
@@ -9,6 +10,7 @@ import {
 import {
   catalogoTiposNovedad,
   selectorFichas,
+  type OpcionCampo,
 } from "./catalogo_tipos_novedades";
 import { useRegistrarNovedad } from "../../../api/novedades";
 import { useRedirigir } from "../../../funciones generales";
@@ -24,6 +26,7 @@ export default function SelectorFormularioNovedad() {
   const [archivosSoporte, setArchivosSoporte] = useState<File[]>([]);
   const [mensajeValidacion, setMensajeValidacion] = useState("");
   const { mutate, isPending } = useRegistrarNovedad();
+  const queryClient = useQueryClient();
   const redirigir = useRedirigir();
 
   const tipoActual = tiposRol?.Tipos_novedad.find(
@@ -103,22 +106,52 @@ export default function SelectorFormularioNovedad() {
     const formularioDatos = new FormData(formulario);
     const datosNovedad: Record<string, unknown> = { ...valores };
     delete datosNovedad.identi_user;
+    let errorOpciones = "";
     camposActuales.forEach((campo) => {
-      if (!campo.opciones) return;
-
       const valorSeleccionado = datosNovedad[campo.nombre];
-      if (typeof valorSeleccionado !== "string" || !valorSeleccionado) return;
+      const opciones = campo.opciones ?? (campo.fuenteOpciones
+        ? queryClient.getQueryData<OpcionCampo[]>([
+            "opciones-novedad-prueba",
+            campo.fuenteOpciones,
+            campo.dependeDe && typeof valores[campo.dependeDe] === "string"
+              ? valores[campo.dependeDe]
+              : undefined,
+          ])
+        : undefined);
+      if (!opciones) return;
 
-      const opcionSeleccionada = campo.opciones.find(
+      if (Array.isArray(valorSeleccionado)) {
+        const seleccionadas = valorSeleccionado.map((id) =>
+          opciones.find((opcion) => opcion.id === id),
+        );
+        if (seleccionadas.some((opcion) => !opcion)) {
+          errorOpciones = `No se pudieron recuperar los nombres de las opciones seleccionadas en "${campo.etiqueta}". Vuelve a seleccionarlas.`;
+          return;
+        }
+        datosNovedad[campo.nombre] = seleccionadas.map((opcion) => ({
+          id: opcion!.id,
+          nombre: opcion!.nombre,
+        }));
+        return;
+      }
+
+      if (typeof valorSeleccionado !== "string" || !valorSeleccionado) return;
+      const opcionSeleccionada = opciones.find(
         (opcion) => opcion.id === valorSeleccionado,
       );
-      if (opcionSeleccionada) {
-        datosNovedad[campo.nombre] = {
-          id: opcionSeleccionada.id,
-          nombre: opcionSeleccionada.nombre,
-        };
+      if (!opcionSeleccionada) {
+        errorOpciones = `No se pudo recuperar el nombre de la opción seleccionada en "${campo.etiqueta}". Vuelve a seleccionarla.`;
+        return;
       }
+      datosNovedad[campo.nombre] = {
+        id: opcionSeleccionada.id,
+        nombre: opcionSeleccionada.nombre,
+      };
     });
+    if (errorOpciones) {
+      setMensajeValidacion(errorOpciones);
+      return;
+    }
     formularioDatos.set("id_tipo_novedad", tipoActual?.id_tipo_novedad ?? "");
     formularioDatos.set("id_categoria", categoriaActual?.id_categoria ?? "");
     formularioDatos.set("datos", JSON.stringify(datosNovedad));

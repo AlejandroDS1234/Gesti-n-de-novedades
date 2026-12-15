@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   FuenteOpciones,
   OpcionCampo,
@@ -11,20 +11,72 @@ type RespuestaOpciones = {
   message?: string;
 };
 
-export type DatoNovedad = string | string[] | { id: string; nombre: string };
+export type DatoNovedad =
+  | string
+  | string[]
+  | { id: string; nombre: string }
+  | { id: string; nombre: string }[];
+
+export type SoporteNovedad = {
+  nombre_original?: string;
+  nombre_guardado?: string;
+  tipo_mime?: string;
+  tamano_bytes?: number;
+};
 
 export type NovedadUsuario = {
   _id: string;
+  id_tipo_novedad?: number | string;
+  id_categoria?: number | string;
   fecha_registro: string;
   tipo_nombre: string;
   categoria_nombre?: string;
   datos: Record<string, DatoNovedad>;
-  soportes?: { nombre_original?: string; nombre_guardado?: string }[];
+  soportes?: SoporteNovedad[];
+  autor?: { nombre_user?: string; id_rol?: number };
+  estado?: string | number;
+};
+
+export type NovedadRecibida = NovedadUsuario & {
+  destinatarios?: {
+    identi_user?: string;
+    leido?: boolean;
+    fecha_lectura?: string | null;
+  }[];
+};
+
+export type LecturaDestinatario = {
+  nombre_user: string;
+  leido: boolean;
+  fecha_lectura: string | null;
 };
 
 type RespuestaNovedades = {
   success: boolean;
   data?: NovedadUsuario[];
+  message?: string;
+};
+
+type RespuestaAccionNovedad = {
+  success: boolean;
+  message?: string;
+};
+
+type RespuestaDetalleNovedad = {
+  success: boolean;
+  data?: NovedadRecibida;
+  message?: string;
+};
+
+type RespuestaLecturasNovedad = {
+  success: boolean;
+  data?: LecturaDestinatario[];
+  message?: string;
+};
+
+type RespuestaContadorNovedades = {
+  success: boolean;
+  data?: { cantidad: number };
   message?: string;
 };
 
@@ -41,7 +93,10 @@ async function consultarOpciones(
   if (!response.ok || !body.success || !body.data) {
     throw new Error(body.message ?? "No se pudieron cargar las opciones.");
   }
-  return body.data;
+  return body.data.map((opcion) => ({
+    id: String(opcion.id),
+    nombre: String(opcion.nombre),
+  }));
 }
 
 /** Consulta catálogos de prueba y solo ejecuta consultas dependientes con padre seleccionado. */
@@ -92,10 +147,130 @@ async function consultarNovedadesUsuario(): Promise<NovedadUsuario[]> {
   return resultado.data;
 }
 
+async function consultarNovedadUsuario(idNovedad: string): Promise<NovedadUsuario> {
+  const respuesta = await fetch(`/api/mis_novedades/${encodeURIComponent(idNovedad)}`);
+  const resultado = (await respuesta.json()) as RespuestaDetalleNovedad;
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudo consultar el detalle de tu novedad.");
+  }
+  return resultado.data;
+}
+
+export function useNovedadUsuario(idNovedad: string, identiUser: string) {
+  return useQuery({
+    queryKey: ["novedad-usuario", identiUser, idNovedad],
+    queryFn: () => consultarNovedadUsuario(idNovedad),
+    enabled: Boolean(idNovedad && identiUser),
+  });
+}
+
 export function useNovedadesUsuario(identiUser: string) {
   return useQuery({
     queryKey: ["novedades-usuario", identiUser],
     queryFn: consultarNovedadesUsuario,
     enabled: Boolean(identiUser),
+  });
+}
+
+async function consultarLecturasNovedad(idNovedad: string): Promise<LecturaDestinatario[]> {
+  const respuesta = await fetch(
+    `/api/mis_novedades/${encodeURIComponent(idNovedad)}/lecturas`,
+  );
+  const resultado = (await respuesta.json()) as RespuestaLecturasNovedad;
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudieron consultar las lecturas.");
+  }
+  return resultado.data;
+}
+
+export function useLecturasNovedad(
+  idNovedad: string,
+  identiUser: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["lecturas-novedad", identiUser, idNovedad],
+    queryFn: () => consultarLecturasNovedad(idNovedad),
+    enabled: Boolean(idNovedad && identiUser && enabled),
+  });
+}
+
+async function consultarNovedadesRecibidas(): Promise<NovedadRecibida[]> {
+  const respuesta = await fetch("/api/novedades_recibidas");
+  const resultado = (await respuesta.json()) as RespuestaNovedades;
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudieron consultar las novedades recibidas.");
+  }
+  return resultado.data as NovedadRecibida[];
+}
+
+export function useNovedadesRecibidas(identiUser: string) {
+  return useQuery({
+    queryKey: ["novedades-recibidas", identiUser],
+    queryFn: consultarNovedadesRecibidas,
+    enabled: Boolean(identiUser),
+  });
+}
+
+async function consultarContadorNovedadesNoLeidas(): Promise<number> {
+  const respuesta = await fetch("/api/novedades_recibidas/no_leidas/contador");
+  const resultado = (await respuesta.json()) as RespuestaContadorNovedades;
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudo consultar el contador de novedades.");
+  }
+  return resultado.data.cantidad;
+}
+
+export function useContadorNovedadesNoLeidas(identiUser: string) {
+  return useQuery({
+    queryKey: ["novedades-recibidas", "no-leidas", identiUser],
+    queryFn: consultarContadorNovedadesNoLeidas,
+    enabled: Boolean(identiUser),
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+  });
+}
+
+async function consultarNovedadRecibida(idNovedad: string): Promise<NovedadRecibida> {
+  const respuesta = await fetch(`/api/novedades/${encodeURIComponent(idNovedad)}`);
+  const resultado = (await respuesta.json()) as RespuestaDetalleNovedad;
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudo consultar el detalle de la novedad.");
+  }
+  return resultado.data;
+}
+
+export function useNovedadRecibida(idNovedad: string, identiUser: string) {
+  return useQuery({
+    queryKey: ["novedad-recibida", identiUser, idNovedad],
+    queryFn: () => consultarNovedadRecibida(idNovedad),
+    enabled: Boolean(idNovedad && identiUser),
+  });
+}
+
+async function marcarNovedadComoLeida(idNovedad: string) {
+  const respuesta = await fetch(`/api/novedades/${encodeURIComponent(idNovedad)}/leida`, {
+    method: "POST",
+  });
+  const resultado = (await respuesta.json()) as RespuestaAccionNovedad;
+  if (!respuesta.ok || !resultado.success) {
+    throw new Error(resultado.message ?? "No se pudo marcar la novedad como leída.");
+  }
+  return resultado;
+}
+
+export function useMarcarNovedadComoLeida(identiUser: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: marcarNovedadComoLeida,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["novedades-recibidas", identiUser] }),
+        queryClient.invalidateQueries({
+          queryKey: ["novedades-recibidas", "no-leidas", identiUser],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["novedad-recibida", identiUser] }),
+      ]);
+    },
   });
 }

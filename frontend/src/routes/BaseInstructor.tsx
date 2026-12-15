@@ -11,6 +11,7 @@ function BaseInstructor() {
               { nombre: "Inicio", icono: "⌂", pagina: "/instructor/inicio" },
               { nombre: "Novedades", icono: "✎", pagina: "/instructor/nueva_novedad" },
               { nombre: "Mis novedades", icono: "✉", pagina: "/instructor/mis_novedades" },
+              { nombre: "Novedades recibidas", icono: "🔔︎", pagina: "/instructor/novedades_recibidas" },
                 { nombre: "Mi perfil", icono: "♟", pagina: "/instructor/perfil" },
         ]} />
         <main className="main-area">

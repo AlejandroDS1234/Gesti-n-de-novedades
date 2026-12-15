@@ -1,13 +1,22 @@
 import json
+import mimetypes
 import re
 
-from flask import Blueprint, current_app, request
+from flask import Blueprint, current_app, request, send_file
 from server.core.decoradores import necesita
 from server.core.respuestas import error_response, success_response
 from server.services.servicios_novedades import (
     guardar_novedad,
     lista_por_fuente,
     obtener_novedades_usuario,
+    obtener_novedad_usuario,
+    obtener_lecturas_novedad_usuario,
+    obtener_novedades_recibidas,
+    contar_novedades_no_leidas,
+    obtener_novedad_recibida,
+    obtener_soporte_novedad_usuario,
+    obtener_soporte_novedad_recibida,
+    marcar_como_leida,
 )
 from server.services.servicios_sesion import (
     esta_sesion_guardada,
@@ -15,6 +24,27 @@ from server.services.servicios_sesion import (
 )
 
 novedades_bp = Blueprint("novedades", __name__)
+
+
+def _es_opcion_serializada(valor):
+    return (
+        isinstance(valor, dict)
+        and set(valor) == {"id", "nombre"}
+        and isinstance(valor.get("id"), str)
+        and bool(valor["id"].strip())
+        and isinstance(valor.get("nombre"), str)
+        and bool(valor["nombre"].strip())
+    )
+
+
+def _dato_novedad_valido(valor):
+    if isinstance(valor, str):
+        return True
+    if isinstance(valor, list):
+        return all(isinstance(item, str) for item in valor) or all(
+            _es_opcion_serializada(item) for item in valor
+        )
+    return _es_opcion_serializada(valor)
 
 
 @novedades_bp.route(
@@ -67,6 +97,243 @@ def mis_novedades():
     )
 
 
+@novedades_bp.route("/api/mis_novedades/<string:id_novedad>", methods=["GET"])
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def detalle_novedad_usuario(id_novedad):
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        novedad = obtener_novedad_usuario(id_novedad, identi_user)
+    except Exception:
+        current_app.logger.exception("Error al consultar el detalle de una novedad propia")
+        return error_response("No se pudo consultar la novedad", 500)
+
+    if novedad is None:
+        return error_response("La novedad no existe o no fue registrada por este usuario", 404)
+
+    return success_response(
+        data=novedad,
+        message="El detalle de tu novedad se consultó correctamente",
+    )
+
+
+@novedades_bp.route(
+    "/api/mis_novedades/<string:id_novedad>/lecturas",
+    methods=["GET"],
+)
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def lecturas_novedad_usuario(id_novedad):
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        lecturas = obtener_lecturas_novedad_usuario(id_novedad, identi_user)
+    except Exception:
+        current_app.logger.exception("Error al consultar las lecturas de una novedad propia")
+        return error_response("No se pudieron consultar las lecturas", 500)
+
+    if lecturas is None:
+        return error_response("La novedad no existe o no fue registrada por este usuario", 404)
+
+    return success_response(
+        data=lecturas,
+        message="Las lecturas de tu novedad se consultaron correctamente",
+    )
+
+
+@novedades_bp.route("/api/novedades_recibidas", methods=["GET"])
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def novedades_recibidas():
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        novedades = obtener_novedades_recibidas(identi_user)
+    except Exception:
+        current_app.logger.exception("Error al consultar las novedades recibidas")
+        return error_response("No se pudieron consultar las novedades recibidas", 500)
+
+    return success_response(
+        data=novedades,
+        message="Las novedades recibidas se consultaron correctamente",
+    )
+
+
+@novedades_bp.route(
+    "/api/novedades_recibidas/no_leidas/contador",
+    methods=["GET"],
+)
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def contador_novedades_no_leidas():
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        cantidad = contar_novedades_no_leidas(identi_user)
+    except Exception:
+        current_app.logger.exception("Error al contar las novedades no leídas")
+        return error_response("No se pudo consultar el contador de novedades", 500)
+
+    return success_response(
+        data={"cantidad": cantidad},
+        message="El contador de novedades no leídas se consultó correctamente",
+    )
+
+
+@novedades_bp.route("/api/novedades/<string:id_novedad>/leida", methods=["POST"])
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def marcar_novedad_leida(id_novedad):
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        resultado = marcar_como_leida(id_novedad, identi_user)
+    except Exception:
+        current_app.logger.exception("Error al marcar la novedad como leída")
+        return error_response("No se pudo marcar la novedad como leída", 500)
+
+    if resultado is None:
+        return error_response(
+            "La novedad no existe o no fue recibida por este usuario",
+            404,
+        )
+
+    return success_response(
+        data={"leida": True, "actualizada": resultado},
+        message=(
+            "Novedad marcada como leída"
+            if resultado
+            else "La novedad ya estaba marcada como leída"
+        ),
+    )
+
+
+@novedades_bp.route("/api/novedades/<string:id_novedad>", methods=["GET"])
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def detalle_novedad_recibida(id_novedad):
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        novedad = obtener_novedad_recibida(id_novedad, identi_user)
+    except Exception:
+        current_app.logger.exception("Error al consultar el detalle de la novedad")
+        return error_response("No se pudo consultar la novedad", 500)
+
+    if novedad is None:
+        return error_response("La novedad no existe o no fue recibida por este usuario", 404)
+
+    return success_response(
+        data=novedad,
+        message="El detalle de la novedad se consultó correctamente",
+    )
+
+
+@novedades_bp.route(
+    "/api/novedades/<string:id_novedad>/soportes/<string:nombre_guardado>",
+    methods=["GET"],
+)
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def descargar_soporte_novedad_recibida(id_novedad, nombre_guardado):
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        soporte = obtener_soporte_novedad_recibida(
+            id_novedad,
+            identi_user,
+            nombre_guardado,
+        )
+    except Exception:
+        current_app.logger.exception("Error al buscar el soporte de la novedad")
+        return error_response("No se pudo obtener el archivo", 500)
+
+    if soporte is None:
+        return error_response("El archivo no existe o no tienes permiso para verlo", 404)
+
+    nombre_original = soporte.get("nombre_original") or "soporte"
+    tipo_mime = mimetypes.guess_type(nombre_original)[0] or "application/octet-stream"
+    puede_previsualizar = tipo_mime == "application/pdf" or tipo_mime.startswith("image/")
+    previsualizar = request.args.get("preview") == "1" and puede_previsualizar
+
+    try:
+        respuesta = send_file(
+            soporte["ruta"],
+            mimetype=tipo_mime,
+            as_attachment=not previsualizar,
+            download_name=nombre_original,
+            conditional=True,
+        )
+    except OSError:
+        current_app.logger.exception("Error al enviar el soporte de la novedad")
+        return error_response("No se pudo leer el archivo", 404)
+
+    respuesta.headers["X-Content-Type-Options"] = "nosniff"
+    respuesta.headers["Cache-Control"] = "private, no-store"
+    return respuesta
+
+
+@novedades_bp.route(
+    "/api/mis_novedades/<string:id_novedad>/soportes/<string:nombre_guardado>",
+    methods=["GET"],
+)
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def descargar_soporte_novedad_usuario(id_novedad, nombre_guardado):
+    usuario = obtener_usuario()
+    identi_user = usuario.get("identi_user") if usuario else None
+    if not identi_user:
+        return error_response("No se encontró el usuario de la sesión", 401)
+
+    try:
+        soporte = obtener_soporte_novedad_usuario(
+            id_novedad,
+            identi_user,
+            nombre_guardado,
+        )
+    except Exception:
+        current_app.logger.exception("Error al buscar el soporte de una novedad propia")
+        return error_response("No se pudo obtener el archivo", 500)
+
+    if soporte is None:
+        return error_response("El archivo no existe o no tienes permiso para verlo", 404)
+
+    nombre_original = soporte.get("nombre_original") or "soporte"
+    tipo_mime = mimetypes.guess_type(nombre_original)[0] or "application/octet-stream"
+    puede_previsualizar = tipo_mime == "application/pdf" or tipo_mime.startswith("image/")
+    previsualizar = request.args.get("preview") == "1" and puede_previsualizar
+
+    try:
+        respuesta = send_file(
+            soporte["ruta"],
+            mimetype=tipo_mime,
+            as_attachment=not previsualizar,
+            download_name=nombre_original,
+            conditional=True,
+        )
+    except OSError:
+        current_app.logger.exception("Error al enviar el soporte de una novedad propia")
+        return error_response("No se pudo leer el archivo", 404)
+
+    respuesta.headers["X-Content-Type-Options"] = "nosniff"
+    respuesta.headers["Cache-Control"] = "private, no-store"
+    return respuesta
+
+
 @novedades_bp.route("/api/registrar_novedad", methods=["POST"])
 @necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
 def registrar_novedad():
@@ -91,17 +358,7 @@ def registrar_novedad():
             "Los datos del formulario no tienen un formato válido", 400
         )
     if not isinstance(datos, dict) or not all(
-        isinstance(valor, str)
-        or (isinstance(valor, list) and all(isinstance(item, str) for item in valor))
-        or (
-            isinstance(valor, dict)
-            and set(valor) == {"id", "nombre"}
-            and isinstance(valor.get("id"), str)
-            and bool(valor["id"].strip())
-            and isinstance(valor.get("nombre"), str)
-            and bool(valor["nombre"].strip())
-        )
-        for valor in datos.values()
+        _dato_novedad_valido(valor) for valor in datos.values()
     ):
         return error_response(
             "Los campos del formulario no tienen un formato válido", 400

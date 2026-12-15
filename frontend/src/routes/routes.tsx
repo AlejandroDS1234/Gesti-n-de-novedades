@@ -8,8 +8,12 @@ import NuevaNovedad from "../pages/registrar_novedad/registrar_novedad";
 import BaseInstructor from "./BaseInstructor";
 import BaseAprendiz from "./BaseAprendiz";
 import BaseAdministrador from "./BaseAdministrador"
+import BaseCoordinador from "./BaseCoordinador";
 import Perfil from "../pages/secciones_inicio/Perfil";
 import MisNovedades from "../pages/secciones_inicio/MisNovedades";
+import DetalleNovedadPropia from "../pages/secciones_inicio/DetalleNovedadPropia";
+import NovedadesRecibidas from "../pages/secciones_inicio/NovedadesRecibidas";
+import DetalleNovedadRecibida from "../pages/secciones_inicio/DetalleNovedadRecibida";
 import RutaPorRol from "./RutaPorRol";
 import {
     TableroAdmin,
@@ -33,6 +37,9 @@ function Routes() {
                     <Route path="inicio" element={<Inicio />}/>
                     <Route path="nueva_novedad" element={<NuevaNovedad />} />
                     <Route path="mis_novedades" element={<MisNovedades />} />
+                    <Route path="mis_novedades/:id" element={<DetalleNovedadPropia />} />
+                    <Route path="novedades_recibidas" element={<NovedadesRecibidas />} />
+                    <Route path="novedades_recibidas/:id" element={<DetalleNovedadRecibida />} />
                     <Route path="perfil" element={<Perfil />} />
                 </Route>
                 <Route path="/aprendiz" element={<BaseAprendiz/>}>
@@ -40,7 +47,17 @@ function Routes() {
                     <Route path="inicio" element={<Inicio />}/>
                     <Route path="nueva_novedad" element={<NuevaNovedad />} />
                     <Route path="mis_novedades" element={<MisNovedades />} />
+                    <Route path="mis_novedades/:id" element={<DetalleNovedadPropia />} />
                     <Route path="perfil" element={<Perfil />} />
+                </Route>
+                <Route element={<RutaPorRol rol="coordinador" />}>
+                    <Route path="/coordinador" element={<BaseCoordinador />}>
+                        <Route index element={<Navigate to="inicio" replace />} />
+                        <Route path="inicio" element={<Inicio />} />
+                        <Route path="novedades_recibidas" element={<NovedadesRecibidas />} />
+                        <Route path="novedades_recibidas/:id" element={<DetalleNovedadRecibida />} />
+                        <Route path="perfil" element={<Perfil />} />
+                    </Route>
                 </Route>
                 {/* Solo el rol Administrador entra aquí */}
                 <Route element={<RutaPorRol rol="administrador" />}>

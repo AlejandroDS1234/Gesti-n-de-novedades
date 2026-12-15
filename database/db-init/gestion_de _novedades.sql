@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict z7zfVVFQTbT57a0atcI7V6ODTpugQ0C9iBgiJdBIKnA4im2dKUP5un9s35QHYbM
+\restrict QWqJK9YbjH1ozwWVYOj3DvjVRFiLaXi3wKEAXijvvjR1gohrp2NQ5a3pQe6IqI9
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+2)
 -- Dumped by pg_dump version 18.1
 
--- Started on 2026-12-10 15:15:37
+-- Started on 2026-12-15 15:58:54
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -550,13 +550,10 @@ COPY public.tipo_novedad_roles (id_rol, id_tipo_novedad) FROM stdin;
 --
 
 COPY public.usuarios (identi_user, tipo_id_user, nombre1_user, nombre2_user, apellido1_user, apellido2_user, fecha_naci_user, genero_user, correo_user, contrasena_user, estado_user, id_rol) FROM stdin;
-1114004410	TI	María	Angélica	Benavides	Cabezas	2010-03-29	Femenino	benavidescabezas.angelica@gmail.com	Sena123	t	1
 29098761	CC	Miosotis		Cárdenas		1972-06-03	Femenino	Miosotis.Cardenas@sena.edu.co	CoordinadoraIngles001	t	3
 1002003005	CC	Andrés	Felipe	Vargas	Díaz	2005-04-26	Masculino	andres.vargas005@soy.sena.edu.co	Sena005	t	1
-1002003002	TI	Juan	David	Gómez	Castro	2007-11-22	Masculino	juan.gomez002@soy.sena.edu.co	scrypt:32768:8:1$aood7aJGsX6d1HWg$7fc7954f1fed00a1fbca2edd96ed49faf70c8bf3ad68e7b3b796bbcd9552e25b49f0c5b084a3e32a158fff149f93fcb383ab1d845f1599e1d79a19ac2739eff5	t	1
 1002003001	TI	Laura	Isabel	Ramirez		2009-10-21	Femenino	laura.ramirez@sena.edu.co	scrypt:32768:8:1$En20hZs1YpYwLeXN$5b405e44f2b369bdd304c7faadd667eea248bf8ca44a199a76f02f9b35919b30d26dd8c794c2ef36fe4003ccc021588f8010b076f23083fdf7f9c2e0c65b94ee	t	2
 1002003003	TI	Valentina	Sofía	López	Martínez	2008-02-09	Femenino	valentina.lopez003@soy.sena.edu.co	scrypt:32768:8:1$CTaq2yDIMwv0A5Ew$9425196b4462e12d410d18eb3523e0489bf31e656892eb6705bdaa86641aac4bd1ebb8be30c8e953e1a75eb152b91fcf4d2122ce4b2fc516b92be8c5e3b82b06	t	4
-1114545747	TI	Alejandro		Ducuara	Satizabal	2010-06-10	Masculino	ducuarasatizabalalejandro@gmail.com	12345678	t	3
 1002003004	TI	Samuel		Moreno	Rojas	2007-08-17	Masculino	samuel.moreno004@soy.sena.edu.co	Sena004	t	2
 25678907	CC	Miguel	Camilo	López	Galán	1998-10-09	Masculino	miguel.López@sena.edu.co	Coordinador123	t	1
 27123456	CC	Carlos	Andrés	Romero	Gómez	1985-06-20	Masculino	carlos.moreno@sena.edu.co	Instructor123	t	1
@@ -571,6 +568,9 @@ COPY public.usuarios (identi_user, tipo_id_user, nombre1_user, nombre2_user, ape
 999900014	CC	Roberto	María	Torres	Prueba	2003-04-15	Femenino	rober.prueba1@example.invalid	scrypt:32768:8:1$eNNAXDaFunVlBBug$909953eccf49420218894c35594c03f9d3fdf823801610ea8800f3af1a2f7bb794f22f5b2f826181cdc0f601f9a628f9308d7642733be1630f5a0c9739383923	t	1
 999900015	CC	Mauricio	Andrés	Gómez	Prueba	2002-09-22	Masculino	mau.prueba2@example.invalid	scrypt:32768:8:1$4ODC1LSKr2xQaMw2$b89b43d7c9872523b30f8c3e2a25d2a79d219f8f3fb2d942753cd86342514a4821629a05a85fe5eb5b2864f7e0b423543df94fe2e1bc688ccdf6cc9a73ec3f99	t	1
 999900016	TI	Jose	Isabel	Ríos	Prueba	2005-01-08	Femenino	jose.prueba3@example.invalid	scrypt:32768:8:1$CMWQG5jTkeQg6ubc$b4507ff7f7fe01fac4bb148567de226c2c808cc4448e69464246e1889f02f796f32e0f7620c057d9fed490ade0715674170bada0cb740aaf15aa948e34bf8662	t	1
+1114545747	TI	Alejandro		Ducuara	Satizabal	2010-06-10	Masculino	ducuarasatizabalalejandro@gmail.com	scrypt:32768:8:1$NBujyYRrjvLJ58Ru$69391cdc1af1a19d03a443515b5d0f0d35eeff9f3046e812a8bb6fef2ccba00d7edea4b947a73a0d09a35a026cba420548e0695c9a625c4b8a869525a7f2bcbd	t	3
+1002003002	TI	Juan	David	Gómez	Castro	2007-11-22	Masculino	juan.gomez002@soy.sena.edu.co	scrypt:32768:8:1$H7naxz0wxK4KADcO$4243a7ef0df0157e27ddf3778a9d013598099dd6f3316284bb25c2121d0ae625adb310e5661c58dae13caed1a6ec280dffa8074a2d1131de0c8501f6d559c5a0	t	1
+1114004410	TI	María	Angélica	Benavides	Cabezas	2010-03-29	Femenino	benavidescabezas.angelica@gmail.com	Sena123	t	1
 \.
 
 
@@ -853,11 +853,11 @@ ALTER TABLE ONLY public.usuarios
     ADD CONSTRAINT usuarios_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol);
 
 
--- Completed on 2026-12-10 15:15:38
+-- Completed on 2026-12-15 15:58:55
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict z7zfVVFQTbT57a0atcI7V6ODTpugQ0C9iBgiJdBIKnA4im2dKUP5un9s35QHYbM
+\unrestrict QWqJK9YbjH1ozwWVYOj3DvjVRFiLaXi3wKEAXijvvjR1gohrp2NQ5a3pQe6IqI9
 

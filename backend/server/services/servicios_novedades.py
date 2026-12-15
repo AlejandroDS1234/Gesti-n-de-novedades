@@ -1,10 +1,12 @@
 from datetime import datetime
+import os
 import uuid
 from pymongo import DESCENDING
 from bson import ObjectId
 from bson.errors import InvalidId
 from server.core.database import coleccion_novedades, ejecutar_consulta
 from server.services.servicios_archivos import (
+    CARPETA_SOPORTES,
     guardar_archivo_soporte,
     eliminar_soporte,
     normalizar_archivos_soporte,
@@ -97,6 +99,189 @@ def obtener_novedades_usuario(identi_user):
         },
     ).sort("fecha_registro", DESCENDING)
     return [_serializar(dict(novedad)) for novedad in novedades]
+
+
+def obtener_novedad_usuario(id_novedad, identi_user):
+    """Obtiene el detalle solo cuando el usuario es quien registró la novedad."""
+    oid = _a_object_id(id_novedad)
+    if oid is None or not identi_user:
+        return None
+
+    novedad = coleccion_novedades.find_one(
+        {"_id": oid, "autor.identi_user": str(identi_user)},
+        {
+            "id_tipo_novedad": 1,
+            "id_categoria": 1,
+            "fecha_registro": 1,
+            "tipo_nombre": 1,
+            "categoria_nombre": 1,
+            "datos": 1,
+            "soportes.nombre_original": 1,
+            "soportes.nombre_guardado": 1,
+            "soportes.tipo_mime": 1,
+            "soportes.tamano_bytes": 1,
+            "autor.nombre_user": 1,
+            "autor.id_rol": 1,
+            "estado": 1,
+        },
+    )
+    return _serializar(dict(novedad)) if novedad else None
+
+
+def obtener_lecturas_novedad_usuario(id_novedad, identi_user):
+    """Devuelve lecturas solo al autor; None indica novedad ajena o inexistente."""
+    oid = _a_object_id(id_novedad)
+    if oid is None or not identi_user:
+        return None
+
+    novedad = coleccion_novedades.find_one(
+        {"_id": oid, "autor.identi_user": str(identi_user)},
+        {"destinatarios.nombre_user": 1, "destinatarios.leido": 1,
+         "destinatarios.fecha_lectura": 1},
+    )
+    if novedad is None:
+        return None
+
+    return [
+        {
+            "nombre_user": destinatario.get("nombre_user") or "Usuario",
+            "leido": destinatario.get("leido") is True,
+            "fecha_lectura": destinatario.get("fecha_lectura"),
+        }
+        for destinatario in novedad.get("destinatarios", [])
+    ]
+
+
+def obtener_novedades_recibidas(identi_user):
+    """Devuelve las novedades recibidas por el usuario, de la más reciente a la más antigua."""
+    if not identi_user:
+        return []
+
+    novedades = coleccion_novedades.find(
+        {"destinatarios.identi_user": str(identi_user)},
+        {
+            "fecha_registro": 1,
+            "tipo_nombre": 1,
+            "categoria_nombre": 1,
+            "datos": 1,
+            "soportes.nombre_original": 1,
+            "autor.nombre_user": 1,
+            "autor.id_rol": 1,
+            "estado": 1,
+            "destinatarios.$": 1,  # Solo trae el destinatario correspondiente
+        },
+    ).sort("fecha_registro", DESCENDING)
+    return [_serializar(dict(novedad)) for novedad in novedades]
+
+
+def contar_novedades_no_leidas(identi_user):
+    """Cuenta novedades con un destinatario pendiente para este usuario."""
+    if not identi_user:
+        return 0
+
+    return coleccion_novedades.count_documents(
+        {
+            "destinatarios": {
+                "$elemMatch": {
+                    "identi_user": str(identi_user),
+                    "leido": {"$ne": True},
+                }
+            }
+        }
+    )
+
+
+def obtener_novedad_recibida(id_novedad, identi_user):
+    """Obtiene el detalle solo cuando el usuario es uno de sus destinatarios."""
+    oid = _a_object_id(id_novedad)
+    if oid is None or not identi_user:
+        return None
+
+    novedad = coleccion_novedades.find_one(
+        {
+            "_id": oid,
+            "destinatarios.identi_user": str(identi_user),
+        },
+        {
+            "id_tipo_novedad": 1,
+            "id_categoria": 1,
+            "fecha_registro": 1,
+            "tipo_nombre": 1,
+            "categoria_nombre": 1,
+            "datos": 1,
+            "soportes.nombre_original": 1,
+            "soportes.nombre_guardado": 1,
+            "soportes.tipo_mime": 1,
+            "soportes.tamano_bytes": 1,
+            "autor.nombre_user": 1,
+            "autor.id_rol": 1,
+            "estado": 1,
+            "destinatarios.$": 1,
+        },
+    )
+    return _serializar(dict(novedad)) if novedad else None
+
+
+def obtener_soporte_novedad_recibida(id_novedad, identi_user, nombre_guardado):
+    """Busca el archivo dentro de una novedad recibida y valida su ruta real."""
+    oid = _a_object_id(id_novedad)
+    if oid is None or not identi_user or not nombre_guardado:
+        return None
+
+    novedad = coleccion_novedades.find_one(
+        {
+            "_id": oid,
+            "destinatarios.identi_user": str(identi_user),
+        },
+        {"soportes": 1},
+    )
+    if novedad is None:
+        return None
+
+    return _buscar_soporte_seguro(novedad, nombre_guardado)
+
+
+def obtener_soporte_novedad_usuario(id_novedad, identi_user, nombre_guardado):
+    """Busca un adjunto solo en novedades creadas por el usuario."""
+    oid = _a_object_id(id_novedad)
+    if oid is None or not identi_user or not nombre_guardado:
+        return None
+
+    novedad = coleccion_novedades.find_one(
+        {"_id": oid, "autor.identi_user": str(identi_user)},
+        {"soportes": 1},
+    )
+    if novedad is None:
+        return None
+
+    return _buscar_soporte_seguro(novedad, nombre_guardado)
+
+
+def _buscar_soporte_seguro(novedad, nombre_guardado):
+    soporte = next(
+        (
+            item
+            for item in novedad.get("soportes", [])
+            if item.get("nombre_guardado") == nombre_guardado
+        ),
+        None,
+    )
+    if soporte is None or not soporte.get("ruta"):
+        return None
+
+    carpeta_raiz = os.path.realpath(CARPETA_SOPORTES)
+    ruta_absoluta = os.path.realpath(soporte["ruta"])
+    try:
+        pertenece_a_soportes = os.path.commonpath(
+            [carpeta_raiz, ruta_absoluta]
+        ) == carpeta_raiz
+    except ValueError:
+        pertenece_a_soportes = False
+
+    if not pertenece_a_soportes or not os.path.isfile(ruta_absoluta):
+        return None
+
+    return {**soporte, "ruta": ruta_absoluta}
 
 
 def guardar_novedad(
@@ -312,15 +497,19 @@ def crear_indices():
 
 def marcar_como_leida(id_novedad, identi_user):
     """Marca como leída solo para ese destinatario.
-    Devuelve True si cambió algo."""
+    Devuelve True si la marcó, False si ya estaba leída y None si no existe
+    o el usuario no es destinatario."""
     oid = _a_object_id(id_novedad)
-    if oid is None:
-        return False
+    if oid is None or not identi_user:
+        return None
     resultado = coleccion_novedades.update_one(
         {
             "_id": oid,
             "destinatarios": {
-                "$elemMatch": {"identi_user": str(identi_user), "leido": False}
+                "$elemMatch": {
+                    "identi_user": str(identi_user),
+                    "leido": {"$ne": True},
+                }
             },
         },
         {
@@ -330,7 +519,19 @@ def marcar_como_leida(id_novedad, identi_user):
             }
         },
     )
-    return resultado.modified_count == 1
+    if resultado.modified_count == 1:
+        return True
+
+    destinatario = coleccion_novedades.find_one(
+        {
+            "_id": oid,
+            "destinatarios.identi_user": str(identi_user),
+        },
+        {"destinatarios.$": 1},
+    )
+    if destinatario is None:
+        return None
+    return False
 
 
 def agregar_respuesta(id_novedad, identi_user, mensaje, archivos=None):
