@@ -436,6 +436,15 @@
 .adm .adm-dependencia { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
 .adm .adm-dependencia span { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .adm .adm-dependencia small { display: block; color: var(--muted); font-weight: 400; }
+.adm .adm-inconsistencias { display: grid; gap: 16px; }
+.adm .adm-inconsistencia-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.adm .adm-inconsistencia-header .card-title { margin-bottom: 2px; }
+.adm .adm-inconsistencia-header p { margin-top: 0; }
+.adm .adm-duplicate-list { display: grid; gap: 8px; margin: 16px 0; }
+.adm .adm-duplicate-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.adm .adm-duplicate-row input { margin-top: 4px; accent-color: var(--accent); }
+.adm .adm-duplicate-row span { min-width: 0; overflow-wrap: anywhere; }
+.adm .adm-duplicate-row small { display: block; color: var(--muted); }
 .adm .adm-field { display: flex; flex-direction: column; gap: 6px; }
 .adm .adm-field label { font-size: 13px; font-weight: 800; }
 .adm .adm-field input,

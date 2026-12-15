@@ -8,6 +8,7 @@ import ResultadoCarga from "./pages/ResultadoCarga";
 import DetalleUsuario from "./pages/DetalleUsuario";
 import FormularioUsuario from "./pages/FormularioUsuario";
 import Dependencias from "./pages/Dependencias";
+import Inconsistencias from "./pages/Inconsistencias";
 
 const BASE = "/administrador";
 
@@ -123,6 +124,14 @@ export function DependenciasAdmin() {
   return (
     <Marco>
       <Dependencias />
+    </Marco>
+  );
+}
+
+export function InconsistenciasAdmin() {
+  return (
+    <Marco>
+      <Inconsistencias />
     </Marco>
   );
 }

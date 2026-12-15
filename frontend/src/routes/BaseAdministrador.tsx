@@ -10,6 +10,7 @@ function BaseAdministrador() {
             { nombre: "Tablero", icono: "▦", pagina: "/administrador/inicio" },
             { nombre: "Usuarios y fichas", icono: "☰", pagina: "/administrador/usuarios" },
             { nombre: "Registrar", icono: "✎", pagina: "/administrador/registrar" },
+            { nombre: "Inconsistencias de carga", icono: "!", pagina: "/administrador/inconsistencias" },
             { nombre: "Registrar dependencias", icono: "+", pagina: "/administrador/dependencias" },
             { nombre: "Mi perfil", icono: "♟", pagina: "/administrador/perfil" },
         ]} />
