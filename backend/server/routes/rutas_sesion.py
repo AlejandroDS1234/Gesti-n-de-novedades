@@ -39,9 +39,7 @@ def sesion():
     )
     if verificar_datos_validos:
         return error_response("Solicitud inválida", 400)
-    usuario_filtrado = {
-        dt: usuario[dt] for dt in datos_solicitados if dt != "permisos"
-    }
+    usuario_filtrado = {dt: usuario[dt] for dt in datos_solicitados if dt != "permisos"}
     if "permisos" in datos_solicitados:
         usuario_filtrado["permisos"] = permisos_de_usuario(usuario)
     print("usuario filtrado", usuario_filtrado, "datos solicitados", datos_solicitados)
@@ -57,6 +55,7 @@ def cerrar_sesion_route():
         status_code=200,
         redirigir="/login",
     )
+
 
 @sesion_bp.route("/api/perfil", methods=["GET"])
 @necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
@@ -101,8 +100,14 @@ def perfil_usuario():
         )
         informacion_rol = {
             "fichas": fichas,
-            "tipo_vinculacion": instructor.get("tipo_vinculacion") if instructor else None,
-            "area": {"id_area": instructor["id_area"], "nom_area": instructor["nom_area"]} if instructor and instructor["id_area"] else None,
+            "tipo_vinculacion": (
+                instructor.get("tipo_vinculacion") if instructor else None
+            ),
+            "area": (
+                {"id_area": instructor["id_area"], "nom_area": instructor["nom_area"]}
+                if instructor and instructor["id_area"]
+                else None
+            ),
         }
 
     elif rol == "coordinador":

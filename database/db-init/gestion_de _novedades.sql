@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict QWqJK9YbjH1ozwWVYOj3DvjVRFiLaXi3wKEAXijvvjR1gohrp2NQ5a3pQe6IqI9
+\restrict sUVyaPyBj5Yme2P55vqd9aBGksBg72V3aHV2NSCqexNJFmYpVIi5WdaA6Ru2u6x
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+2)
 -- Dumped by pg_dump version 18.1
 
--- Started on 2026-12-15 15:58:54
+-- Started on 2026-12-16 16:06:58
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -163,6 +163,7 @@ CREATE TABLE public.instructores (
 ALTER TABLE ONLY public.instructores ALTER COLUMN identi_user SET (pg_attver=29192576);
 ALTER TABLE ONLY public.instructores ALTER COLUMN tipo_vinculacion SET (pg_attver=29192576);
 ALTER TABLE ONLY public.instructores ALTER COLUMN id_coordinador SET (pg_attver=30386376);
+ALTER TABLE ONLY public.instructores ALTER COLUMN id_area SET (pg_attver=30555824);
 
 
 ALTER TABLE public.instructores OWNER TO postgres;
@@ -307,7 +308,7 @@ ALTER TABLE ONLY public.usuarios ALTER COLUMN id_rol SET (pg_attver=29254864);
 ALTER TABLE public.usuarios OWNER TO postgres;
 
 --
--- TOC entry 3541 (class 0 OID 16385)
+-- TOC entry 3543 (class 0 OID 16385)
 -- Dependencies: 219
 -- Data for Name: ambientes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -318,7 +319,7 @@ COPY public.ambientes (id_ambiente, id_sede, nombre_ambiente) FROM stdin;
 
 
 --
--- TOC entry 3542 (class 0 OID 16389)
+-- TOC entry 3544 (class 0 OID 16389)
 -- Dependencies: 220
 -- Data for Name: aprendices; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -344,7 +345,7 @@ COPY public.aprendices (identi_user, id_ficha) FROM stdin;
 
 
 --
--- TOC entry 3543 (class 0 OID 16394)
+-- TOC entry 3545 (class 0 OID 16394)
 -- Dependencies: 221
 -- Data for Name: areas; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -356,7 +357,7 @@ COPY public.areas (id_area, nom_area) FROM stdin;
 
 
 --
--- TOC entry 3544 (class 0 OID 16399)
+-- TOC entry 3546 (class 0 OID 16399)
 -- Dependencies: 222
 -- Data for Name: categoria_tipo_novedad; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -397,7 +398,7 @@ COPY public.categoria_tipo_novedad (id_categoria, nombre_categoria, id_tipo_nove
 
 
 --
--- TOC entry 3545 (class 0 OID 16407)
+-- TOC entry 3547 (class 0 OID 16407)
 -- Dependencies: 223
 -- Data for Name: ciudades; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -408,7 +409,7 @@ COPY public.ciudades (id_ciudad, nombre_ciudad) FROM stdin;
 
 
 --
--- TOC entry 3546 (class 0 OID 16412)
+-- TOC entry 3548 (class 0 OID 16412)
 -- Dependencies: 224
 -- Data for Name: competencias; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -421,7 +422,7 @@ COPY public.competencias (id_competencia, nom_competencia) FROM stdin;
 
 
 --
--- TOC entry 3547 (class 0 OID 16419)
+-- TOC entry 3549 (class 0 OID 16419)
 -- Dependencies: 225
 -- Data for Name: coordinadores; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -433,7 +434,7 @@ COPY public.coordinadores (identi_user, id_area) FROM stdin;
 
 
 --
--- TOC entry 3548 (class 0 OID 16424)
+-- TOC entry 3550 (class 0 OID 16424)
 -- Dependencies: 226
 -- Data for Name: fichas; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -445,7 +446,7 @@ COPY public.fichas (id_ficha, nom_programa) FROM stdin;
 
 
 --
--- TOC entry 3549 (class 0 OID 16429)
+-- TOC entry 3551 (class 0 OID 16429)
 -- Dependencies: 227
 -- Data for Name: instructores; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -457,7 +458,7 @@ COPY public.instructores (identi_user, tipo_vinculacion, id_coordinador, id_area
 
 
 --
--- TOC entry 3550 (class 0 OID 16434)
+-- TOC entry 3552 (class 0 OID 16434)
 -- Dependencies: 228
 -- Data for Name: instructores_fichas; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -470,7 +471,7 @@ COPY public.instructores_fichas (identi_user, id_ficha, id_competencia) FROM std
 
 
 --
--- TOC entry 3551 (class 0 OID 16440)
+-- TOC entry 3553 (class 0 OID 16440)
 -- Dependencies: 229
 -- Data for Name: novedades; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -480,7 +481,7 @@ COPY public.novedades (id_novedad, id_tipo_novedad, usuarios, descripcion, fecha
 
 
 --
--- TOC entry 3552 (class 0 OID 16451)
+-- TOC entry 3554 (class 0 OID 16451)
 -- Dependencies: 230
 -- Data for Name: roles; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -494,7 +495,7 @@ COPY public.roles (id_rol, nombre_rol) FROM stdin;
 
 
 --
--- TOC entry 3553 (class 0 OID 16456)
+-- TOC entry 3555 (class 0 OID 16456)
 -- Dependencies: 231
 -- Data for Name: sedes; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -506,7 +507,7 @@ COPY public.sedes (id_sede, nombre_sede, direccion, id_ciudad) FROM stdin;
 
 
 --
--- TOC entry 3554 (class 0 OID 16462)
+-- TOC entry 3556 (class 0 OID 16462)
 -- Dependencies: 232
 -- Data for Name: tipo_novedad; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -524,7 +525,7 @@ COPY public.tipo_novedad (id_tipo_novedad, nom_novedad) FROM stdin;
 
 
 --
--- TOC entry 3555 (class 0 OID 16467)
+-- TOC entry 3557 (class 0 OID 16467)
 -- Dependencies: 233
 -- Data for Name: tipo_novedad_roles; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -545,7 +546,7 @@ COPY public.tipo_novedad_roles (id_rol, id_tipo_novedad) FROM stdin;
 
 
 --
--- TOC entry 3556 (class 0 OID 16472)
+-- TOC entry 3558 (class 0 OID 16472)
 -- Dependencies: 234
 -- Data for Name: usuarios; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -555,7 +556,6 @@ COPY public.usuarios (identi_user, tipo_id_user, nombre1_user, nombre2_user, ape
 1002003005	CC	Andrés	Felipe	Vargas	Díaz	2005-04-26	Masculino	andres.vargas005@soy.sena.edu.co	Sena005	t	1
 1002003001	TI	Laura	Isabel	Ramirez		2009-10-21	Femenino	laura.ramirez@sena.edu.co	scrypt:32768:8:1$En20hZs1YpYwLeXN$5b405e44f2b369bdd304c7faadd667eea248bf8ca44a199a76f02f9b35919b30d26dd8c794c2ef36fe4003ccc021588f8010b076f23083fdf7f9c2e0c65b94ee	t	2
 1002003003	TI	Valentina	Sofía	López	Martínez	2008-02-09	Femenino	valentina.lopez003@soy.sena.edu.co	scrypt:32768:8:1$CTaq2yDIMwv0A5Ew$9425196b4462e12d410d18eb3523e0489bf31e656892eb6705bdaa86641aac4bd1ebb8be30c8e953e1a75eb152b91fcf4d2122ce4b2fc516b92be8c5e3b82b06	t	4
-1002003004	TI	Samuel		Moreno	Rojas	2007-08-17	Masculino	samuel.moreno004@soy.sena.edu.co	Sena004	t	2
 25678907	CC	Miguel	Camilo	López	Galán	1998-10-09	Masculino	miguel.López@sena.edu.co	Coordinador123	t	1
 27123456	CC	Carlos	Andrés	Romero	Gómez	1985-06-20	Masculino	carlos.moreno@sena.edu.co	Instructor123	t	1
 52345678	CC	Diana	Marcela	Torres	Ruiz	1982-09-12	Femenino	diana.torres002@sena.edu.co	Sena2	t	1
@@ -572,6 +572,7 @@ COPY public.usuarios (identi_user, tipo_id_user, nombre1_user, nombre2_user, ape
 1114545747	TI	Alejandro		Ducuara	Satizabal	2010-06-10	Masculino	ducuarasatizabalalejandro@gmail.com	scrypt:32768:8:1$NBujyYRrjvLJ58Ru$69391cdc1af1a19d03a443515b5d0f0d35eeff9f3046e812a8bb6fef2ccba00d7edea4b947a73a0d09a35a026cba420548e0695c9a625c4b8a869525a7f2bcbd	t	3
 1002003002	TI	Juan	David	Gómez	Castro	2007-11-22	Masculino	juan.gomez002@soy.sena.edu.co	scrypt:32768:8:1$H7naxz0wxK4KADcO$4243a7ef0df0157e27ddf3778a9d013598099dd6f3316284bb25c2121d0ae625adb310e5661c58dae13caed1a6ec280dffa8074a2d1131de0c8501f6d559c5a0	t	1
 1114004410	TI	María	Angélica	Benavides	Cabezas	2010-03-29	Femenino	benavidescabezas.angelica@gmail.com	Sena123	t	1
+1002003004	TI	Samuel		Moreno	Rojas	2007-08-17	Masculino	samuel.moreno004@soy.sena.edu.co	scrypt:32768:8:1$oZ7nLBGDQa9ZeArL$d63c463ea25323f09158065581a7bce2e8e310bb730f615a45f2a61ec6b35f722f769b38797f2f73ebb81be05443515ccdc0538a44e03b43e7dad381168a1ebc	t	2
 \.
 
 
@@ -756,7 +757,7 @@ ALTER TABLE ONLY public.coordinadores
 
 
 --
--- TOC entry 3385 (class 2606 OID 16541)
+-- TOC entry 3387 (class 2606 OID 16541)
 -- Name: instructores_fichas fk_id_competencias; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -765,7 +766,7 @@ ALTER TABLE ONLY public.instructores_fichas
 
 
 --
--- TOC entry 3386 (class 2606 OID 16546)
+-- TOC entry 3388 (class 2606 OID 16546)
 -- Name: instructores_fichas fk_id_fichas; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -774,7 +775,7 @@ ALTER TABLE ONLY public.instructores_fichas
 
 
 --
--- TOC entry 3387 (class 2606 OID 16551)
+-- TOC entry 3389 (class 2606 OID 16551)
 -- Name: instructores_fichas fk_id_instructores; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -783,7 +784,25 @@ ALTER TABLE ONLY public.instructores_fichas
 
 
 --
--- TOC entry 3384 (class 2606 OID 16556)
+-- TOC entry 3384 (class 2606 OID 24798)
+-- Name: instructores fk_instructores_areas; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.instructores
+    ADD CONSTRAINT fk_instructores_areas FOREIGN KEY (id_area) REFERENCES public.areas(id_area) NOT VALID;
+
+
+--
+-- TOC entry 3385 (class 2606 OID 24803)
+-- Name: instructores fk_instructores_coordinadores; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.instructores
+    ADD CONSTRAINT fk_instructores_coordinadores FOREIGN KEY (id_coordinador) REFERENCES public.coordinadores(identi_user) NOT VALID;
+
+
+--
+-- TOC entry 3386 (class 2606 OID 16556)
 -- Name: instructores fk_instructores_usuarios; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -792,25 +811,7 @@ ALTER TABLE ONLY public.instructores
 
 
 --
--- TOC entry 3394 (class 2606 OID 16596)
--- Name: instructores fk_instructores_areas; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.instructores
-    ADD CONSTRAINT fk_instructores_areas FOREIGN KEY (id_area) REFERENCES public.areas(id_area);
-
-
---
--- TOC entry 3395 (class 2606 OID 16601)
--- Name: instructores fk_instructores_coordinadores; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.instructores
-    ADD CONSTRAINT fk_instructores_coordinadores FOREIGN KEY (id_coordinador) REFERENCES public.coordinadores(identi_user);
-
-
---
--- TOC entry 3388 (class 2606 OID 16561)
+-- TOC entry 3390 (class 2606 OID 16561)
 -- Name: novedades fk_novedades_tipo; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -819,7 +820,7 @@ ALTER TABLE ONLY public.novedades
 
 
 --
--- TOC entry 3389 (class 2606 OID 16566)
+-- TOC entry 3391 (class 2606 OID 16566)
 -- Name: novedades fk_novedades_usuarios; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -828,7 +829,7 @@ ALTER TABLE ONLY public.novedades
 
 
 --
--- TOC entry 3391 (class 2606 OID 16571)
+-- TOC entry 3393 (class 2606 OID 16571)
 -- Name: tipo_novedad_roles id_rol; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -846,7 +847,7 @@ ALTER TABLE ONLY public.categoria_tipo_novedad
 
 
 --
--- TOC entry 3392 (class 2606 OID 16581)
+-- TOC entry 3394 (class 2606 OID 16581)
 -- Name: tipo_novedad_roles id_tipo_novedad; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -855,7 +856,7 @@ ALTER TABLE ONLY public.tipo_novedad_roles
 
 
 --
--- TOC entry 3390 (class 2606 OID 16586)
+-- TOC entry 3392 (class 2606 OID 16586)
 -- Name: sedes sedes_id_ciudad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -864,7 +865,7 @@ ALTER TABLE ONLY public.sedes
 
 
 --
--- TOC entry 3393 (class 2606 OID 16591)
+-- TOC entry 3395 (class 2606 OID 16591)
 -- Name: usuarios usuarios_id_rol_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -872,11 +873,11 @@ ALTER TABLE ONLY public.usuarios
     ADD CONSTRAINT usuarios_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol);
 
 
--- Completed on 2026-12-15 15:58:55
+-- Completed on 2026-12-16 16:06:59
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict QWqJK9YbjH1ozwWVYOj3DvjVRFiLaXi3wKEAXijvvjR1gohrp2NQ5a3pQe6IqI9
+\unrestrict sUVyaPyBj5Yme2P55vqd9aBGksBg72V3aHV2NSCqexNJFmYpVIi5WdaA6Ru2u6x
 
