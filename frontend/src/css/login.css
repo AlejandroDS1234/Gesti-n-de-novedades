@@ -785,6 +785,25 @@ button:focus-visible {
 
 .formulario-registro .boton-ingresar {
     grid-column: 1 / -1;
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+}
+
+.registro-carga-excel {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.formulario-registro .registro-carga-excel .boton-ingresar {
+    grid-column: auto;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0 .75rem;
+    border-radius: .75rem;
+    font-size: .95rem;
+    text-align: center;
 }
 
 @media (max-width: 760px) {
@@ -814,5 +833,10 @@ button:focus-visible {
 
     .formulario-registro .boton-ingresar {
         grid-column: auto;
+    }
+
+    .registro-carga-excel {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .75rem;
     }
 }

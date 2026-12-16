@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { cambiarEstadoAprendiz, listUsuarios, restablecerContrasenaUsuario } from "../api";
 import { Badge, EmptyState, Icon, PageHeader, useAsync } from "../components";
+import { descargarPlantillaExcel } from "../plantillasExcel";
 
 const POR_PAGINA = 8;
 
@@ -83,7 +84,10 @@ export default function Usuarios({ go }) {
         actions={
           <>
             <button className="btn btn-ghost" onClick={() => go("carga")}>
-              <Icon name="upload" size={18} /> Cargar usuarios
+              <Icon name="upload" size={18} /> Cargar aprendices
+            </button>
+            <button className="btn btn-ghost" onClick={() => descargarPlantillaExcel("aprendices")}>
+              Descargar plantilla
             </button>
             <button className="btn adm-btn-primary" onClick={() => go("formulario")}>
               <Icon name="plus" size={18} /> Nuevo usuario

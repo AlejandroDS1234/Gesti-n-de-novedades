@@ -9,6 +9,9 @@ import DetalleUsuario from "./pages/DetalleUsuario";
 import FormularioUsuario from "./pages/FormularioUsuario";
 import Dependencias from "./pages/Dependencias";
 import Inconsistencias from "./pages/Inconsistencias";
+import Instructores from "./pages/Instructores";
+import CargaCoordinadores from "./pages/CargaCoordinadores";
+import CargaInstructores from "./pages/CargaInstructores";
 
 const BASE = "/administrador";
 
@@ -132,6 +135,32 @@ export function InconsistenciasAdmin() {
   return (
     <Marco>
       <Inconsistencias />
+    </Marco>
+  );
+}
+
+export function InstructoresAdmin() {
+  return (
+    <Marco>
+      <Instructores />
+    </Marco>
+  );
+}
+
+export function CargaCoordinadoresAdmin() {
+  const navigate = useNavigate();
+  return (
+    <Marco>
+      <CargaCoordinadores onCancelar={() => navigate(`${BASE}/registrar`)} />
+    </Marco>
+  );
+}
+
+export function CargaInstructoresAdmin() {
+  const navigate = useNavigate();
+  return (
+    <Marco>
+      <CargaInstructores onCancelar={() => navigate(`${BASE}/instructores`)} />
     </Marco>
   );
 }

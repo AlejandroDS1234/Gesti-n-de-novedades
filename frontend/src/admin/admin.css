@@ -445,6 +445,9 @@
 .adm .adm-duplicate-row input { margin-top: 4px; accent-color: var(--accent); }
 .adm .adm-duplicate-row span { min-width: 0; overflow-wrap: anywhere; }
 .adm .adm-duplicate-row small { display: block; color: var(--muted); }
+.adm .adm-duplicate-row select { min-width: 190px; min-height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--input); color: var(--text); }
+.adm .btn-danger { border-color: #d64545; color: #c23030; }
+.adm[data-theme="dark"] .btn-danger { color: #ff9a9a; }
 .adm .adm-field { display: flex; flex-direction: column; gap: 6px; }
 .adm .adm-field label { font-size: 13px; font-weight: 800; }
 .adm .adm-field input,

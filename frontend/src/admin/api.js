@@ -56,8 +56,13 @@ export async function listUsuarios() {
     correo: u.correo_user,
     rol: String(u.nombre_rol || "").toLowerCase(),
     ficha: u.id_ficha ? `${u.id_ficha}${u.nom_programa ? ` — ${u.nom_programa}` : ""}` : "",
+    area: u.nom_area || "",
     estado: u.estado_user ? "activo" : "inactivo",
   }));
+}
+
+export async function eliminarUsuario(identificacion) {
+  return http(`/api/admin/usuarios/${encodeURIComponent(identificacion)}`, { method: "DELETE" });
 }
 
 export async function restablecerContrasenaUsuario(identificacion) {
