@@ -64,6 +64,7 @@ export default function Perfil() {
         <div className="profile-details profile-role-details">
           <h4>Fichas y competencias atendidas</h4>
           {informacion.tipo_vinculacion && <p className="muted">Tipo de vinculación: <strong>{informacion.tipo_vinculacion}</strong></p>}
+          {informacion.area && <p className="muted">Área: <strong>{informacion.area.nom_area}</strong></p>}
           {informacion.fichas?.length ? (
             <div className="table-wrap"><table className="notice-table"><thead><tr><th>Ficha</th><th>Programa</th><th>Competencia</th></tr></thead><tbody>{informacion.fichas.map((f: Competencia, index: number) => <tr key={`${f.id_ficha}-${f.id_competencia}-${index}`}><td>{f.id_ficha}</td><td>{f.nom_programa}</td><td>{f.nom_competencia}</td></tr>)}</tbody></table></div>
           ) : <p className="muted">No hay fichas o competencias asociadas a este instructor.</p>}

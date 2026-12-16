@@ -157,7 +157,8 @@ ALTER TABLE public.fichas OWNER TO postgres;
 CREATE TABLE public.instructores (
     identi_user character varying(20) NOT NULL,
     tipo_vinculacion character varying(30) NOT NULL,
-    id_coordinador character varying
+    id_coordinador character varying,
+    id_area integer
 );
 ALTER TABLE ONLY public.instructores ALTER COLUMN identi_user SET (pg_attver=29192576);
 ALTER TABLE ONLY public.instructores ALTER COLUMN tipo_vinculacion SET (pg_attver=29192576);
@@ -449,9 +450,9 @@ COPY public.fichas (id_ficha, nom_programa) FROM stdin;
 -- Data for Name: instructores; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.instructores (identi_user, tipo_vinculacion, id_coordinador) FROM stdin;
-1002003001	Planta	1114545747
-1002003004	Planta	29098761
+COPY public.instructores (identi_user, tipo_vinculacion, id_coordinador, id_area) FROM stdin;
+1002003001	Planta	1114545747	2
+1002003004	Planta	29098761	1
 \.
 
 
@@ -788,6 +789,24 @@ ALTER TABLE ONLY public.instructores_fichas
 
 ALTER TABLE ONLY public.instructores
     ADD CONSTRAINT fk_instructores_usuarios FOREIGN KEY (identi_user) REFERENCES public.usuarios(identi_user);
+
+
+--
+-- TOC entry 3394 (class 2606 OID 16596)
+-- Name: instructores fk_instructores_areas; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.instructores
+    ADD CONSTRAINT fk_instructores_areas FOREIGN KEY (id_area) REFERENCES public.areas(id_area);
+
+
+--
+-- TOC entry 3395 (class 2606 OID 16601)
+-- Name: instructores fk_instructores_coordinadores; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.instructores
+    ADD CONSTRAINT fk_instructores_coordinadores FOREIGN KEY (id_coordinador) REFERENCES public.coordinadores(identi_user);
 
 
 --

@@ -5,8 +5,9 @@ const API = "/api/admin/inconsistencias";
 const nombres = { usuarios: "Usuarios", areas: "Áreas", sedes: "Sedes", ambientes: "Ambientes" };
 
 export default function Inconsistencias() {
-  const [grupos, setGrupos] = useState([]);
+  const [datos, setDatos] = useState({ duplicados: [], coordinadores_sin_area: [], instructores_sin_area: [], instructores_sin_coordinador: [], areas: [], coordinadores: [] });
   const [seleccionados, setSeleccionados] = useState({});
+  const [areasElegidas, setAreasElegidas] = useState({});
   const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(true);
 
@@ -16,8 +17,9 @@ export default function Inconsistencias() {
       const respuesta = await fetch(API);
       const cuerpo = await respuesta.json();
       if (!respuesta.ok || !cuerpo.success) throw new Error(cuerpo.message || "No se pudieron revisar las inconsistencias");
-      setGrupos(cuerpo.data || []);
+      setDatos(cuerpo.data || { duplicados: [], coordinadores_sin_area: [], instructores_sin_area: [], instructores_sin_coordinador: [], areas: [], coordinadores: [] });
       setSeleccionados({});
+      setAreasElegidas({});
     } catch (error) {
       setMensaje(error.message);
     } finally {
@@ -60,18 +62,80 @@ export default function Inconsistencias() {
     }
   }
 
+  async function asignarArea(tipo, registro) {
+    const id_area = areasElegidas[`${tipo}:${registro.id}`];
+    if (!id_area) return;
+    setMensaje("");
+    try {
+      const respuesta = await fetch(`${API}/asignar-area`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipo, id: registro.id, id_area }),
+      });
+      const cuerpo = await respuesta.json();
+      if (!respuesta.ok || !cuerpo.success) throw new Error(cuerpo.message || "No se pudo asignar el área");
+      setMensaje(cuerpo.message);
+      await cargar();
+    } catch (error) {
+      setMensaje(error.message);
+    }
+  }
+
+  async function asignarCoordinador(registro) {
+    const id_coordinador = areasElegidas[`instructores_sin_coordinador:${registro.id}`];
+    if (!id_coordinador) return;
+    setMensaje("");
+    try {
+      const respuesta = await fetch(`${API}/asignar-coordinador`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: registro.id, id_coordinador }),
+      });
+      const cuerpo = await respuesta.json();
+      if (!respuesta.ok || !cuerpo.success) throw new Error(cuerpo.message || "No se pudo asociar el coordinador");
+      setMensaje(cuerpo.message);
+      await cargar();
+    } catch (error) {
+      setMensaje(error.message);
+    }
+  }
+
+  async function eliminarCoordinador(registro) {
+    if (!window.confirm(`¿Eliminar la cuenta del coordinador ${registro.nombre}? Sus instructores se conservarán y quedarán pendientes de reasignación.`)) return;
+    setMensaje("");
+    try {
+      const respuesta = await fetch(`${API}/coordinadores/${encodeURIComponent(registro.id)}`, { method: "DELETE" });
+      const cuerpo = await respuesta.json();
+      if (!respuesta.ok || !cuerpo.success) throw new Error(cuerpo.message || "No se pudo eliminar el coordinador");
+      setMensaje(cuerpo.message);
+      await cargar();
+    } catch (error) {
+      setMensaje(error.message);
+    }
+  }
+
+  const grupos = datos.duplicados || [];
+  const sinArea = [
+    { tipo: "coordinadores", registros: datos.coordinadores_sin_area || [] },
+    { tipo: "instructores", registros: datos.instructores_sin_area || [] },
+    { tipo: "instructores_sin_coordinador", registros: datos.instructores_sin_coordinador || [] },
+  ]
+    .filter((grupo) => grupo.registros.length);
+  const hayInconsistencias = grupos.length > 0 || sinArea.length > 0;
+
   return (
     <div className="content">
       <PageHeader
         title="Inconsistencias de carga"
-        subtitle="Busca datos repetidos y elimina los registros que ya no deban estar en la base de datos."
+        subtitle="Revisa duplicados y completa las asociaciones de áreas y coordinadores."
         actions={<button className="btn btn-ghost" onClick={cargar} disabled={cargando}>Actualizar</button>}
       />
-      <p className="adm-muted">Se revisan correos de usuarios, nombres de áreas, sedes repetidas y ambientes con el mismo nombre dentro de una sede. Las claves principales ya están protegidas contra duplicados.</p>
+      <p className="adm-muted">Se revisan duplicados, coordinadores e instructores sin área, e instructores sin coordinador. Puedes completar esas asociaciones desde aquí.</p>
       {mensaje && <p role="status" className="adm-muted">{mensaje}</p>}
       {cargando ? <p className="adm-muted">Revisando la base de datos...</p> : grupos.length === 0 ? (
-        <section className="card"><h2 className="card-title">No se encontraron duplicados</h2><p className="adm-muted">La revisión no encontró inconsistencias en los datos comprobados.</p></section>
-      ) : (
+        !hayInconsistencias && <section className="card"><h2 className="card-title">No se encontraron inconsistencias</h2><p className="adm-muted">La revisión no encontró duplicados ni asociaciones pendientes.</p></section>
+      ) : null}
+      {!cargando && grupos.length > 0 && (
         <div className="adm-inconsistencias">
           {grupos.map((grupo) => {
             const clave = claveGrupo(grupo);
@@ -101,6 +165,32 @@ export default function Inconsistencias() {
           })}
         </div>
       )}
+      {!cargando && sinArea.map(({ tipo, registros }) => (
+        <section className="card adm-inconsistencias" key={tipo}>
+          <div className="adm-inconsistencia-header">
+            <div><h2 className="card-title">{tipo === "coordinadores" ? "Coordinadores" : "Instructores"} sin {tipo === "instructores_sin_coordinador" ? "coordinador" : "área"}</h2><p className="adm-muted">{tipo === "instructores_sin_coordinador" ? "Asocia el instructor con el coordinador responsable." : tipo === "coordinadores" ? "Asigna un área o elimina la cuenta del coordinador." : "Asigna el área correspondiente para corregir estos registros."}</p></div>
+            <span className="badge badge-yellow">{registros.length} registros</span>
+          </div>
+          {registros.map((registro) => {
+            const clave = `${tipo}:${registro.id}`;
+            const idArea = areasElegidas[clave] || "";
+            const esSinCoordinador = tipo === "instructores_sin_coordinador";
+            return (
+              <div className="adm-duplicate-row" key={registro.id}>
+                <span><strong>{registro.nombre || registro.id}</strong><small>Identificación: {registro.id}</small></span>
+                <select aria-label={`${esSinCoordinador ? "Coordinador" : "Área"} para ${registro.nombre}`} value={idArea} onChange={(e) => setAreasElegidas({ ...areasElegidas, [clave]: e.target.value})}>
+                  <option value="">Seleccionar {esSinCoordinador ? "coordinador" : "área"}...</option>
+                  {esSinCoordinador
+                    ? datos.coordinadores.map((item) => <option key={item.identi_user} value={item.identi_user}>{item.nombre} · {item.identi_user}</option>)
+                    : datos.areas.map((area) => <option key={area.id_area} value={area.id_area}>{area.nom_area}</option>)}
+                </select>
+                <button className="btn adm-btn-primary btn-sm" disabled={!idArea} onClick={() => esSinCoordinador ? asignarCoordinador(registro) : asignarArea(tipo, registro)}>Asignar</button>
+                {tipo === "coordinadores" && <button className="btn btn-ghost btn-sm btn-danger" onClick={() => eliminarCoordinador(registro)}>Eliminar</button>}
+              </div>
+            );
+          })}
+        </section>
+      ))}
     </div>
   );
 }

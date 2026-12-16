@@ -14,6 +14,7 @@ from server.services.servicios_sesion import (
     esta_sesion_guardada,
     obtener_usuario,
 )
+from server.core.seguridad import asegurar_hash_contrasena
 from werkzeug.security import generate_password_hash
 
 admin_bp = Blueprint("admin", __name__)
@@ -121,6 +122,42 @@ def obtener_inconsistencias():
     ]
 
 
+def _sin_area(tipo):
+    consultas = {
+        "coordinadores": """SELECT u.identi_user AS id,
+                                      CONCAT_WS(' ', u.nombre1_user, u.nombre2_user, u.apellido1_user, u.apellido2_user) AS nombre
+                               FROM usuarios u
+                               LEFT JOIN coordinadores co ON co.identi_user = u.identi_user
+                               LEFT JOIN areas a ON a.id_area = co.id_area
+                               WHERE u.id_rol = 3 AND (co.identi_user IS NULL OR a.id_area IS NULL)
+                               ORDER BY nombre""",
+        "instructores": """SELECT i.identi_user AS id,
+                                    CONCAT_WS(' ', u.nombre1_user, u.nombre2_user, u.apellido1_user, u.apellido2_user) AS nombre
+                             FROM instructores i
+                             JOIN usuarios u ON u.identi_user = i.identi_user
+                             LEFT JOIN areas a ON a.id_area = i.id_area
+                             WHERE a.id_area IS NULL
+                             ORDER BY nombre""",
+    }
+    return [
+        {"id": str(fila["id"]), "nombre": fila["nombre"]}
+        for fila in ejecutar_consulta(consultas[tipo])
+    ]
+
+
+def _instructores_sin_coordinador():
+    filas = ejecutar_consulta(
+        """SELECT i.identi_user AS id,
+                  CONCAT_WS(' ', u.nombre1_user, u.nombre2_user, u.apellido1_user, u.apellido2_user) AS nombre
+           FROM instructores i
+           JOIN usuarios u ON u.identi_user = i.identi_user
+           LEFT JOIN coordinadores co ON co.identi_user = i.id_coordinador
+           WHERE co.identi_user IS NULL
+           ORDER BY nombre"""
+    )
+    return [{"id": str(fila["id"]), "nombre": fila["nombre"]} for fila in filas]
+
+
 @admin_bp.route("/api/admin/dependencias", methods=["GET"])
 @_proteger_admin
 def listar_dependencias():
@@ -143,11 +180,116 @@ def listar_dependencias():
 @_proteger_admin
 def listar_inconsistencias():
     try:
-        datos = obtener_inconsistencias()
+        datos = {
+            "duplicados": obtener_inconsistencias(),
+            "coordinadores_sin_area": _sin_area("coordinadores"),
+            "instructores_sin_area": _sin_area("instructores"),
+            "instructores_sin_coordinador": _instructores_sin_coordinador(),
+            "areas": ejecutar_consulta("SELECT id_area, nom_area FROM areas ORDER BY nom_area"),
+            "coordinadores": ejecutar_consulta(
+                """SELECT co.identi_user, CONCAT_WS(' ', u.nombre1_user, u.apellido1_user) AS nombre
+                   FROM coordinadores co JOIN usuarios u ON u.identi_user = co.identi_user
+                   ORDER BY nombre"""
+            ),
+        }
     except Exception:
         current_app.logger.exception("No se pudieron revisar las inconsistencias de carga")
         return error_response("No se pudieron revisar las inconsistencias", 500)
     return success_response(data=datos, message="Inconsistencias consultadas correctamente")
+
+
+@admin_bp.route("/api/admin/inconsistencias/asignar-area", methods=["POST"])
+@_proteger_admin
+def asignar_area_inconsistencia():
+    datos = request.get_json(silent=True) or {}
+    tipo = datos.get("tipo")
+    identificacion = str(datos.get("id", "")).strip()
+    try:
+        id_area = int(datos.get("id_area"))
+    except (TypeError, ValueError):
+        return error_response("Selecciona un área", 400)
+    if tipo not in ("coordinadores", "instructores") or not identificacion:
+        return error_response("Registro inválido", 400)
+    if not ejecutar_consulta("SELECT 1 FROM areas WHERE id_area = %s", (id_area,), cantidad="one"):
+        return error_response("El área seleccionada no existe", 400)
+
+    if tipo == "coordinadores":
+        resultado = ejecutar_consulta(
+            """INSERT INTO coordinadores (identi_user, id_area)
+               SELECT identi_user, %s FROM usuarios WHERE identi_user = %s AND id_rol = 3
+               ON CONFLICT (identi_user) DO UPDATE SET id_area = EXCLUDED.id_area
+               RETURNING identi_user""",
+            (id_area, identificacion),
+            cantidad="one",
+        )
+    else:
+        resultado = ejecutar_consulta(
+            "UPDATE instructores SET id_area = %s WHERE identi_user = %s RETURNING identi_user",
+            (id_area, identificacion),
+            cantidad="one",
+        )
+    if not resultado:
+        return error_response("No encontramos ese registro", 404)
+    return success_response(message="Área asignada correctamente")
+
+
+@admin_bp.route("/api/admin/inconsistencias/coordinadores/<string:identificacion>", methods=["DELETE"])
+@_proteger_admin
+def eliminar_coordinador_sin_area(identificacion):
+    coordinador = ejecutar_consulta(
+        """SELECT u.identi_user FROM usuarios u
+           LEFT JOIN coordinadores co ON co.identi_user = u.identi_user
+           LEFT JOIN areas a ON a.id_area = co.id_area
+           WHERE u.identi_user = %s AND u.id_rol = 3
+             AND (co.identi_user IS NULL OR a.id_area IS NULL)""",
+        (identificacion,),
+        cantidad="one",
+    )
+    if not coordinador:
+        return error_response("Ese coordinador ya tiene área o no existe", 404)
+
+    novedades = ejecutar_consulta(
+        "SELECT 1 FROM novedades WHERE usuarios = %s LIMIT 1",
+        (identificacion,),
+        cantidad="one",
+    )
+    if novedades:
+        return error_response("No se puede eliminar porque tiene novedades históricas en el sistema", 409)
+
+    try:
+        ejecutar_transaccion(
+            [
+                ("UPDATE instructores SET id_coordinador = NULL WHERE id_coordinador = %s", (identificacion,)),
+                ("DELETE FROM coordinadores WHERE identi_user = %s", (identificacion,)),
+                ("DELETE FROM usuarios WHERE identi_user = %s AND id_rol = 3", (identificacion,)),
+            ]
+        )
+    except Exception:
+        current_app.logger.exception("No se pudo eliminar el coordinador sin área")
+        return error_response("No se pudo eliminar el coordinador", 409)
+    return success_response(message="Coordinador eliminado; sus instructores quedaron pendientes de reasignación")
+
+
+@admin_bp.route("/api/admin/inconsistencias/asignar-coordinador", methods=["POST"])
+@_proteger_admin
+def asignar_coordinador_inconsistencia():
+    datos = request.get_json(silent=True) or {}
+    identificacion = str(datos.get("id", "")).strip()
+    id_coordinador = str(datos.get("id_coordinador", "")).strip()
+    if not identificacion or not id_coordinador:
+        return error_response("Selecciona un instructor y un coordinador", 400)
+    if not ejecutar_consulta(
+        "SELECT 1 FROM coordinadores WHERE identi_user = %s", (id_coordinador,), cantidad="one"
+    ):
+        return error_response("El coordinador seleccionado no existe", 400)
+    resultado = ejecutar_consulta(
+        "UPDATE instructores SET id_coordinador = %s WHERE identi_user = %s RETURNING identi_user",
+        (id_coordinador, identificacion),
+        cantidad="one",
+    )
+    if not resultado:
+        return error_response("No encontramos ese instructor", 404)
+    return success_response(message="Coordinador asociado correctamente")
 
 
 @admin_bp.route("/api/admin/inconsistencias/<string:tipo>/eliminar", methods=["POST"])
@@ -294,6 +436,187 @@ def eliminar_ambiente(id_ambiente):
     return success_response(message="Ambiente eliminado correctamente")
 
 
+@admin_bp.route("/api/admin/usuarios/<string:identificacion>", methods=["DELETE"])
+@_proteger_admin
+def eliminar_usuario(identificacion):
+    usuario = ejecutar_consulta(
+        "SELECT identi_user, id_rol FROM usuarios WHERE identi_user = %s",
+        (identificacion,), cantidad="one",
+    )
+    if not usuario:
+        return error_response("No encontramos ese usuario", 404)
+
+    sesion = obtener_usuario()
+    if sesion and str(sesion["identi_user"]) == identificacion:
+        return error_response("No puedes eliminar la cuenta con la que tienes la sesión abierta", 409)
+    if usuario["id_rol"] == 4 and ejecutar_consulta(
+        "SELECT COUNT(*) AS total FROM usuarios WHERE id_rol = 4", cantidad="one"
+    )["total"] <= 1:
+        return error_response("No se puede eliminar el último administrador", 409)
+    if ejecutar_consulta(
+        "SELECT 1 FROM novedades WHERE usuarios = %s LIMIT 1",
+        (identificacion,), cantidad="one",
+    ):
+        return error_response("La cuenta tiene novedades históricas; se conservó para proteger esos reportes", 409)
+
+    try:
+        ejecutar_transaccion([
+            ("DELETE FROM instructores_fichas WHERE identi_user = %s", (identificacion,)),
+            ("UPDATE instructores SET id_coordinador = NULL WHERE id_coordinador = %s", (identificacion,)),
+            ("DELETE FROM aprendices WHERE identi_user = %s", (identificacion,)),
+            ("DELETE FROM coordinadores WHERE identi_user = %s", (identificacion,)),
+            ("DELETE FROM instructores WHERE identi_user = %s", (identificacion,)),
+            ("DELETE FROM usuarios WHERE identi_user = %s", (identificacion,)),
+        ])
+    except Exception:
+        current_app.logger.exception("No se pudo eliminar el usuario")
+        return error_response("No se pudo eliminar el usuario porque tiene información relacionada", 409)
+    return success_response(message="Usuario eliminado correctamente")
+
+
+@admin_bp.route("/api/admin/instructores", methods=["GET"])
+@_proteger_admin
+def listar_instructores_admin():
+    instructores = ejecutar_consulta(
+        """SELECT u.identi_user, u.nombre1_user, u.apellido1_user, i.tipo_vinculacion,
+                  i.id_area, a.nom_area, i.id_coordinador,
+                  CONCAT_WS(' ', co_u.nombre1_user, co_u.apellido1_user) AS nombre_coordinador
+           FROM instructores i JOIN usuarios u ON u.identi_user = i.identi_user
+           LEFT JOIN areas a ON a.id_area = i.id_area
+           LEFT JOIN usuarios co_u ON co_u.identi_user = i.id_coordinador
+           ORDER BY u.apellido1_user, u.nombre1_user"""
+    )
+    asignaciones = ejecutar_consulta(
+        """SELECT inf.identi_user, inf.id_ficha, f.nom_programa,
+                  inf.id_competencia, c.nom_competencia
+           FROM instructores_fichas inf
+           JOIN fichas f ON f.id_ficha = inf.id_ficha
+           JOIN competencias c ON c.id_competencia = inf.id_competencia
+           ORDER BY inf.identi_user, f.id_ficha, c.nom_competencia"""
+    )
+    return success_response(data={
+        "instructores": instructores,
+        "asignaciones": asignaciones,
+        "areas": ejecutar_consulta("SELECT id_area, nom_area FROM areas ORDER BY nom_area"),
+        "fichas": ejecutar_consulta("SELECT id_ficha, nom_programa FROM fichas ORDER BY id_ficha"),
+        "competencias": ejecutar_consulta("SELECT id_competencia, nom_competencia FROM competencias ORDER BY nom_competencia"),
+        "coordinadores": ejecutar_consulta(
+            """SELECT co.identi_user,
+                      CONCAT_WS(' ', u.nombre1_user, u.apellido1_user) AS nombre
+               FROM coordinadores co JOIN usuarios u ON u.identi_user = co.identi_user
+               ORDER BY nombre"""
+        ),
+    }, message="Instructores y opciones consultados correctamente")
+
+
+@admin_bp.route("/api/admin/instructores", methods=["POST"])
+@_proteger_admin
+def registrar_instructor_admin():
+    datos = request.get_json(silent=True) or {}
+    campos = {
+        "documento": str(datos.get("documento", "")).strip(),
+        "tipo_id": str(datos.get("tipoIdentificacion", "")).strip(),
+        "nombre": str(datos.get("nombre", "")).strip(),
+        "apellido": str(datos.get("apellido", "")).strip(),
+        "fecha": str(datos.get("fechanacimiento", "")).strip(),
+        "genero": str(datos.get("genero", "")).strip(),
+        "correo": str(datos.get("correo", "")).strip(),
+        "contrasena": str(datos.get("contrasena", "")),
+        "vinculacion": str(datos.get("tipo_vinculacion", "")).strip(),
+    }
+    if not all(campos.values()):
+        return error_response("Completa los campos obligatorios del instructor", 400)
+    try:
+        id_area = int(datos.get("id_area"))
+    except (TypeError, ValueError):
+        return error_response("Selecciona el área del instructor", 400)
+    id_coordinador = str(datos.get("id_coordinador", "")).strip()
+    if not id_coordinador:
+        return error_response("Selecciona un coordinador", 400)
+    if not ejecutar_consulta("SELECT 1 FROM areas WHERE id_area = %s", (id_area,), cantidad="one"):
+        return error_response("El área seleccionada no existe", 400)
+    if not ejecutar_consulta("SELECT 1 FROM coordinadores WHERE identi_user = %s", (id_coordinador,), cantidad="one"):
+        return error_response("El coordinador seleccionado no existe", 400)
+    if ejecutar_consulta(
+        "SELECT 1 FROM usuarios WHERE lower(btrim(correo_user)) = lower(btrim(%s)) OR identi_user = %s LIMIT 1",
+        (campos["correo"], campos["documento"]), cantidad="one",
+    ):
+        return error_response("Ya existe un usuario con ese correo o documento", 409)
+    try:
+        ejecutar_transaccion([
+            ("""INSERT INTO usuarios (
+                   identi_user, tipo_id_user, nombre1_user, nombre2_user,
+                   apellido1_user, apellido2_user, fecha_naci_user, genero_user,
+                   correo_user, contrasena_user, estado_user, id_rol
+               ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, 2)""",
+             (campos["documento"], campos["tipo_id"], campos["nombre"],
+              str(datos.get("nombre2", "")).strip() or None, campos["apellido"],
+              str(datos.get("apellido2", "")).strip() or None, campos["fecha"],
+              campos["genero"], campos["correo"], asegurar_hash_contrasena(campos["contrasena"]))),
+            ("""INSERT INTO instructores (identi_user, tipo_vinculacion, id_coordinador, id_area)
+               VALUES (%s, %s, %s, %s)""",
+             (campos["documento"], campos["vinculacion"], id_coordinador, id_area)),
+        ])
+    except Exception:
+        current_app.logger.exception("No se pudo registrar el instructor desde administración")
+        return error_response("No se pudo registrar. Verifica que el documento no esté registrado y los datos sean válidos", 409)
+    return success_response(message="Instructor registrado y asociado correctamente")
+
+
+@admin_bp.route("/api/admin/instructores/asignar", methods=["POST"])
+@_proteger_admin
+def asignar_ficha_instructor_admin():
+    datos = request.get_json(silent=True) or {}
+    identificacion = str(datos.get("identi_user", "")).strip()
+    id_ficha = str(datos.get("id_ficha", "")).strip()
+    seleccionadas = datos.get("competencias", [])
+    if not isinstance(seleccionadas, list):
+        return error_response("Las competencias seleccionadas no son válidas", 400)
+    competencias = list(dict.fromkeys(str(valor).strip() for valor in seleccionadas if str(valor).strip()))
+    if not identificacion or not id_ficha or not competencias:
+        return error_response("Selecciona un instructor, una ficha y al menos una competencia", 400)
+    if not ejecutar_consulta("SELECT 1 FROM instructores WHERE identi_user = %s", (identificacion,), cantidad="one"):
+        return error_response("El instructor no existe", 404)
+    if not ejecutar_consulta("SELECT 1 FROM fichas WHERE id_ficha = %s", (id_ficha,), cantidad="one"):
+        return error_response("La ficha seleccionada no existe", 400)
+    validas = ejecutar_consulta(
+        "SELECT id_competencia FROM competencias WHERE id_competencia = ANY(%s)",
+        (competencias,),
+    )
+    if len(validas) != len(competencias):
+        return error_response("Una o más competencias seleccionadas no existen", 400)
+    try:
+        ejecutar_transaccion([
+            ("""INSERT INTO instructores_fichas (identi_user, id_ficha, id_competencia)
+               VALUES (%s, %s, %s) ON CONFLICT DO NOTHING""",
+             (identificacion, id_ficha, id_competencia))
+            for id_competencia in competencias
+        ])
+    except Exception:
+        current_app.logger.exception("No se pudo asignar la ficha al instructor")
+        return error_response("No se pudo guardar la asignación", 500)
+    return success_response(message="Ficha y competencias asignadas correctamente")
+
+
+@admin_bp.route("/api/admin/instructores/coordinador", methods=["POST"])
+@_proteger_admin
+def cambiar_coordinador_instructor_admin():
+    datos = request.get_json(silent=True) or {}
+    identificacion = str(datos.get("identi_user", "")).strip()
+    coordinador = str(datos.get("id_coordinador", "")).strip()
+    if not identificacion or not coordinador:
+        return error_response("Selecciona un instructor y un coordinador", 400)
+    if not ejecutar_consulta("SELECT 1 FROM coordinadores WHERE identi_user = %s", (coordinador,), cantidad="one"):
+        return error_response("El coordinador seleccionado no existe", 400)
+    actualizado = ejecutar_consulta(
+        "UPDATE instructores SET id_coordinador = %s WHERE identi_user = %s RETURNING identi_user",
+        (coordinador, identificacion), cantidad="one",
+    )
+    if not actualizado:
+        return error_response("No encontramos ese instructor", 404)
+    return success_response(message="Coordinador asociado correctamente")
+
+
 @admin_bp.route("/api/admin/usuarios", methods=["GET"])
 @necesita(
     "una sesión de administrador",
@@ -305,11 +628,13 @@ def listar_usuarios():
         """
         SELECT u.identi_user, u.tipo_id_user, u.nombre1_user, u.nombre2_user,
                u.apellido1_user, u.apellido2_user, u.correo_user, u.estado_user,
-               r.nombre_rol, a.id_ficha, f.nom_programa
+               r.nombre_rol, a.id_ficha, f.nom_programa, ar.nom_area
         FROM usuarios u
         LEFT JOIN roles r ON r.id_rol = u.id_rol
         LEFT JOIN aprendices a ON a.identi_user = u.identi_user
         LEFT JOIN fichas f ON f.id_ficha = a.id_ficha
+        LEFT JOIN coordinadores co ON co.identi_user = u.identi_user
+        LEFT JOIN areas ar ON ar.id_area = co.id_area
         ORDER BY u.apellido1_user, u.nombre1_user, u.identi_user
         """
     )

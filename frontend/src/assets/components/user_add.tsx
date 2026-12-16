@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Icon } from "../../admin/components";
+import { descargarPlantillaExcel } from "../../admin/plantillasExcel";
 
 interface CargaAprendicesProps {
     maxMb: number;
@@ -158,6 +159,14 @@ export default function Carga_aprendices({ maxMb, onCancelar }: CargaAprendicesP
                     disabled={cargando}
                 >
                     Cancelar
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => descargarPlantillaExcel("aprendices")}
+                    disabled={cargando}
+                >
+                    Descargar plantilla
                 </button>
                 <button
                     type="button"

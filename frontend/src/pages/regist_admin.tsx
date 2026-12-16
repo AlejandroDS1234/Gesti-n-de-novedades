@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { descargarPlantillaExcel } from "../admin/plantillasExcel";
 import "../css/login.css";
 
 function RegistAdmin() {
@@ -77,6 +79,16 @@ function RegistAdmin() {
                     </div>
                 </header>
                 <form className="formulario-registro" onSubmit={(e) => { e.preventDefault(); enviarDatos(); }}>
+                    {rol === "3" && (
+                        <div className="registro-carga-excel">
+                            <Link className="boton-ingresar" to="/administrador/registrar/coordinadores/carga">
+                                Cargar coordinadores desde Excel
+                            </Link>
+                            <button type="button" className="boton-ingresar" onClick={() => descargarPlantillaExcel("coordinadores")}>
+                                Descargar plantilla Excel
+                            </button>
+                        </div>
+                    )}
                     <input 
                         type = "number"
                         placeholder="Documento"
@@ -130,13 +142,16 @@ function RegistAdmin() {
                         onChange={(e) => setFechanacimiento(e.target.value)}
                         required
                     />
-                    <input 
-                        type = "text"
-                        placeholder="Género"
+                    <select
                         value={genero}
                         onChange={(e) => setGenero(e.target.value)}
                         required
-                    />
+                    >
+                        <option value="">Seleccione género...</option>
+                        <option value="masculino">Masculino</option>
+                        <option value="femenino">Femenino</option>
+                        <option value="otro">Otro</option>
+                    </select>
                     <input 
                         type = "email"
                         placeholder="Correo Electrónico"
@@ -173,7 +188,7 @@ function RegistAdmin() {
                         </select>
                     )}
                     <button type="submit" className="boton-ingresar">
-                        <span>Registrar Administrador</span>
+                        <span>Registrar</span>
                     </button>
                 </form>
             </section>

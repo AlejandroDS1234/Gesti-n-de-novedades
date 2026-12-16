@@ -86,13 +86,17 @@ def perfil_usuario():
             (identificacion,),
         )
         instructor = ejecutar_consulta(
-            "SELECT tipo_vinculacion FROM instructores WHERE identi_user = %s",
+            """SELECT i.tipo_vinculacion, i.id_area, a.nom_area
+               FROM instructores i
+               LEFT JOIN areas a ON a.id_area = i.id_area
+               WHERE i.identi_user = %s""",
             (identificacion,),
             cantidad="one",
         )
         informacion_rol = {
             "fichas": fichas,
             "tipo_vinculacion": instructor.get("tipo_vinculacion") if instructor else None,
+            "area": {"id_area": instructor["id_area"], "nom_area": instructor["nom_area"]} if instructor and instructor["id_area"] else None,
         }
 
     elif rol == "coordinador":

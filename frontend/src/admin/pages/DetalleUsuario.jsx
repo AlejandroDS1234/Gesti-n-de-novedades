@@ -1,4 +1,5 @@
-import { getUsuario } from "../api";
+import { useState } from "react";
+import { eliminarUsuario, getUsuario } from "../api";
 import { Badge, EmptyState, Icon, PageHeader, useAsync } from "../components";
 
 const TIPOS_DOC = { CC: "Cédula de ciudadanía", TI: "Tarjeta de identidad", CE: "Cédula de extranjería" };
@@ -14,6 +15,22 @@ function Dato({ label, children }) {
 
 export default function DetalleUsuario({ go, id }) {
   const { data: u, error, loading } = useAsync(() => getUsuario(id), [id]);
+  const [errorEliminar, setErrorEliminar] = useState("");
+  const [eliminando, setEliminando] = useState(false);
+
+  async function eliminar() {
+    if (!window.confirm(`¿Eliminar la cuenta de ${u.nombres} ${u.apellidos}?`)) return;
+    setEliminando(true);
+    setErrorEliminar("");
+    try {
+      await eliminarUsuario(u.documento);
+      go("usuarios");
+    } catch (e) {
+      setErrorEliminar(e instanceof Error ? e.message : "No se pudo eliminar el usuario");
+    } finally {
+      setEliminando(false);
+    }
+  }
 
   if (loading) return <p className="adm-muted">Cargando usuario…</p>;
   if (error)
@@ -32,12 +49,18 @@ export default function DetalleUsuario({ go, id }) {
         subtitle="Información completa del usuario."
         onBack={() => go("usuarios")}
         actions={
-          <button className="btn adm-btn-primary" onClick={() => go("formulario", { id: u.id })}>
-            <Icon name="edit" size={18} /> Editar usuario
-          </button>
+          <>
+            <button className="btn adm-btn-primary" onClick={() => go("formulario", { id: u.id })}>
+              <Icon name="edit" size={18} /> Editar usuario
+            </button>
+            <button className="btn btn-danger" onClick={eliminar} disabled={eliminando}>
+              {eliminando ? "Eliminando..." : "Eliminar usuario"}
+            </button>
+          </>
         }
       />
 
+      {errorEliminar && <p className="error-message" role="alert">{errorEliminar}</p>}
       <div className="grid grid-detail">
         <section className="card">
           <h2 className="card-title">Datos personales</h2>
@@ -56,6 +79,7 @@ export default function DetalleUsuario({ go, id }) {
           <dl className="datos">
             <Dato label="Rol"><Badge>{u.rol}</Badge></Dato>
             <Dato label="Estado de la cuenta"><Badge>{u.estado}</Badge></Dato>
+            {u.rol === "coordinador" && <Dato label="Área">{u.area || "Sin área asignada"}</Dato>}
             {u.rol === "aprendiz" && <Dato label="Ficha">{u.ficha}</Dato>}
           </dl>
         </section>

@@ -236,6 +236,7 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; color: var(--text); font
 .field input::placeholder, .field textarea::placeholder, .search-box input::placeholder, .top-search input::placeholder { color: var(--muted); }
 .field input:focus, .field select:focus, .field textarea:focus, .filter-select:focus { border-color: #2f6fd0; }
 .field-hint { align-self: flex-end; color: var(--muted); font-size: 11px; font-weight: 400; }
+.coordinador-instructores { display: grid; gap: 18px; }
 .support-uploader { gap: 10px; }
 .support-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .support-heading p { margin: 0; }
@@ -521,4 +522,49 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; color: var(--text); font
   .notice-detail-grid { grid-template-columns: 1fr; }
   .reusable-modal { padding: 16px; }
   .reusable-pagination { justify-content: center; }
+}
+
+
+/* Mantiene legibles los botones en todos los paneles y temas. */
+.app-shell button:not(.dot):not(.detail-support-open-hitbox):not(.adm-state-button),
+.app-shell .btn {
+  color: #fff !important;
+}
+
+.app-shell .page-content button:not(.dot):not(.detail-support-open-hitbox):not(.adm-state-button),
+.app-shell .page-content .btn,
+.app-shell .reusable-modal button:not(.dot) {
+  background-color: var(--btn);
+}
+
+.app-shell .page-content .btn-secondary,
+.app-shell .page-content .link-btn,
+.app-shell .page-content .row-link {
+  color: #fff !important;
+  background-color: var(--btn);
+}
+
+.app-shell .page-content .link-btn,
+.app-shell .page-content .row-link {
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.app-shell .page-content .btn-danger {
+  background-color: #a82020;
+}
+
+.app-shell .page-content .support-file-remove {
+  background-color: #8f2020;
+}
+
+.app-shell .topbar-right .theme-toggle,
+.app-shell .topbar-right .bell,
+.app-shell .topbar-right .user-chip {
+  color: #fff !important;
+  background-color: var(--btn);
+}
+
+.app-shell .topbar-right .user-chip .user-info small {
+  color: #fff;
 }
