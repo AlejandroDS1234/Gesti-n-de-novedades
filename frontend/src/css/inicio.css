@@ -405,3 +405,32 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; color: var(--text); font
   .reusable-modal { padding: 16px; }
   .reusable-pagination { justify-content: center; }
 }
+
+/* Mis novedades: filtros, estados y componentes reutilizables */
+.novedades-toolbar { align-items: center; flex-wrap: wrap; }
+.novedades-toolbar .search-box { min-width: 220px; }
+.novedades-toolbar .filter-select { flex: 0 1 165px; }
+.novedades-fechas { align-items: center; flex-wrap: wrap; margin-top: -4px; }
+.novedades-fechas input { min-height: 38px; padding: 0 9px; border: 1px solid var(--input-border); border-radius: 9px; background: var(--input-bg); color: var(--text); }
+.reusable-info-card { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); }
+.reusable-info-card small { color: var(--muted); font-size: 11px; }
+.reusable-info-card strong { color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
+.status-indicator { white-space: nowrap; }
+.reusable-content-state.cargando { min-height: 130px; }
+.reusable-content-state.error h4 { color: var(--tag-red-fg); }
+.reusable-file-item { display: list-item; }
+.reusable-file-item small { margin-left: 8px; }
+.notice-data-list { display: grid; gap: 9px; margin: 12px 0 0; }
+.notice-data-list > div { display: grid; grid-template-columns: minmax(120px, .7fr) 1.3fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.notice-data-list dt { color: var(--muted); font-size: 12px; text-transform: capitalize; }
+.notice-data-list dd { margin: 0; color: var(--td); font-size: 13px; overflow-wrap: anywhere; }
+.notice-responses { display: grid; gap: 10px; }
+.notice-responses .reusable-message > small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+.notice-table td small { display: block; margin-top: 4px; color: var(--muted); }
+.notice-table td .btn-secondary { white-space: nowrap; }
+@media (max-width: 760px) {
+  .novedades-toolbar .filter-select { flex: 1 1 100%; }
+  .novedades-fechas { align-items: stretch; }
+  .novedades-fechas .reusable-filter { justify-content: space-between; }
+  .notice-data-list > div { grid-template-columns: 1fr; gap: 4px; }
+}

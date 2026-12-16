@@ -1,9 +1,14 @@
 import json
 import re
 
-from flask import Blueprint, current_app, request
+import os
+
+from bson import ObjectId
+from bson.errors import InvalidId
+from flask import Blueprint, current_app, request, send_file
 from server.core.decoradores import necesita
 from server.core.respuestas import error_response, success_response
+from server.core.database import coleccion_novedades
 from server.services.servicios_novedades import (
     guardar_novedad,
     lista_por_fuente,
@@ -44,6 +49,46 @@ def opciones_prueba(fuente: str):
     return success_response(
         data=opciones,
         message=f"Opciones ficticias de {fuente} obtenidas correctamente",
+    )
+
+
+@novedades_bp.route("/api/novedades/<string:id_novedad>/soportes/<string:nombre_archivo>", methods=["GET"])
+@necesita("autenticarse", esta_sesion_guardada, redireccion="/login")
+def ver_soporte_novedad(id_novedad: str, nombre_archivo: str):
+    """Permite ver un soporte solo al autor o a un destinatario de la novedad."""
+    usuario = obtener_usuario()
+    identi_user = str(usuario.get("identi_user")) if usuario else ""
+    try:
+        oid = ObjectId(id_novedad)
+    except (InvalidId, TypeError):
+        return error_response("La novedad solicitada no existe", 404)
+
+    documento = coleccion_novedades.find_one({
+        "_id": oid,
+        "$or": [
+            {"autor.identi_user": identi_user},
+            {"destinatarios.identi_user": identi_user},
+        ],
+    }, {"soportes": 1, "respuestas.soportes": 1})
+    if documento is None:
+        return error_response("No tienes permiso para consultar este archivo", 404)
+
+    archivos = list(documento.get("soportes", []))
+    for respuesta in documento.get("respuestas", []):
+        archivos.extend(respuesta.get("soportes", []))
+    soporte = next((item for item in archivos if item.get("nombre_guardado") == nombre_archivo), None)
+    if soporte is None:
+        return error_response("El archivo solicitado no existe", 404)
+
+    ruta = soporte.get("ruta")
+    if not ruta or not os.path.isfile(ruta):
+        return error_response("El archivo ya no está disponible", 404)
+
+    return send_file(
+        ruta,
+        mimetype=soporte.get("tipo_mime") or "application/octet-stream",
+        as_attachment=False,
+        download_name=soporte.get("nombre_original") or nombre_archivo,
     )
 
 

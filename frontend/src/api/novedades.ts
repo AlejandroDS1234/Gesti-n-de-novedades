@@ -1,3 +1,4 @@
+
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type {
   FuenteOpciones,
@@ -19,7 +20,32 @@ export type NovedadUsuario = {
   tipo_nombre: string;
   categoria_nombre?: string;
   datos: Record<string, DatoNovedad>;
-  soportes?: { nombre_original?: string; nombre_guardado?: string }[];
+  autor?: { identi_user?: string; nombre_user?: string };
+  estado?: string | number;
+  destinatarios?: {
+    identi_user?: string;
+    nombre_user?: string;
+    leido?: boolean;
+    fecha_lectura?: string | null;
+  }[];
+  respuestas?: {
+    id_respuesta?: string;
+    identi_user?: string;
+    mensaje?: string;
+    fecha?: string;
+    soportes?: {
+      nombre_original?: string;
+      nombre_guardado?: string;
+      tipo_mime?: string;
+      tamano_bytes?: number;
+    }[];
+  }[];
+  soportes?: {
+    nombre_original?: string;
+    nombre_guardado?: string;
+    tipo_mime?: string;
+    tamano_bytes?: number;
+  }[];
 };
 
 type RespuestaNovedades = {

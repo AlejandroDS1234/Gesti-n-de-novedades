@@ -93,7 +93,11 @@ def obtener_novedades_usuario(identi_user):
             "tipo_nombre": 1,
             "categoria_nombre": 1,
             "datos": 1,
-            "soportes.nombre_original": 1,
+            "autor": 1,
+            "estado": 1,
+            "destinatarios": 1,
+            "respuestas": 1,
+            "soportes": 1,
         },
     ).sort("fecha_registro", DESCENDING)
     return [_serializar(dict(novedad)) for novedad in novedades]
