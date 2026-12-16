@@ -76,6 +76,9 @@ export default function TarjetaNovedad({
   const [mostrarLecturas, setMostrarLecturas] = useState(false);
   const esPropia = contexto === "propia";
   const leida = estaLeida(novedad);
+  const respuestasNuevas = (novedad.respuestas ?? []).filter(
+    (respuesta) => respuesta.leida_por_autor !== true,
+  ).length;
   const destino = esPropia
     ? `${rutaBase}/mis_novedades/${encodeURIComponent(novedad._id)}`
     : `${rutaBase}/novedades_recibidas/${encodeURIComponent(novedad._id)}`;
@@ -104,6 +107,22 @@ export default function TarjetaNovedad({
           <strong>{esPropia ? "Registrada por ti" : "Enviada por:"}</strong>
           {!esPropia && ` ${novedad.autor?.nombre_user || "Usuario"}`}
         </p>
+        {esPropia && respuestasNuevas > 0 && (
+          <div className="received-new-reply-notice">
+            <span className="received-new-reply-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+              </svg>
+            </span>
+            <span className="received-new-reply-copy">
+              <strong>{respuestasNuevas === 1 ? "Tienes una respuesta nueva" : `Tienes ${respuestasNuevas} respuestas nuevas`}</strong>
+              <small>Abre la novedad para leerla</small>
+            </span>
+            <span className="received-new-reply-count" aria-label={`${respuestasNuevas} respuestas nuevas`}>
+              {respuestasNuevas}
+            </span>
+          </div>
+        )}
        
       </Link>
 

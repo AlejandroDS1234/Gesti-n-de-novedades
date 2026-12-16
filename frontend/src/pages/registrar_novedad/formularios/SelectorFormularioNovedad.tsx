@@ -14,6 +14,7 @@ import {
 } from "./catalogo_tipos_novedades";
 import { useRegistrarNovedad } from "../../../api/novedades";
 import { useRedirigir } from "../../../funciones generales";
+import { ROL_ID_APRENDIZ, ROL_ID_INSTRUCTOR } from "../../../utils/roles";
 
 export default function SelectorFormularioNovedad() {
   const sesion = useSesion(["id_rol", "identi_user"]);
@@ -38,15 +39,20 @@ export default function SelectorFormularioNovedad() {
   );
   const formularioActivo = Boolean(tipoActual && (!requiereCategoria || categoriaActual));
   const camposActuales = useMemo(() => {
-    const campos = [
+    const camposBase = [
       ...(tipoActual?.campos_independientes ?? []),
       ...(categoriaActual?.campos ?? []),
     ];
+    const campos = camposBase.map((campo) =>
+      tipoActual?.nombre.trim().toLocaleLowerCase() === "otro" && campo.nombre === "descripcion"
+        ? { ...campo, minLength: 20 }
+        : campo,
+    );
     const tieneSelectorFicha = campos.some(
       (campo) => campo.fuenteOpciones === "fichas",
     );
 
-    if (id_rol === "2" && !tieneSelectorFicha) {
+    if (id_rol === ROL_ID_INSTRUCTOR && !tieneSelectorFicha) {
       campos.unshift(selectorFichas());
     }
     return campos;
@@ -98,8 +104,20 @@ export default function SelectorFormularioNovedad() {
 
   async function validarFormulario(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (categoriaActual?.soporte === "obligatorio" && archivosSoporte.length === 0) {
-      setMensajeValidacion("Agrega al menos una evidencia para esta novedad.");
+    if (archivosSoporte.length === 0) {
+      setMensajeValidacion("Adjunta al menos un soporte para registrar la novedad.");
+      return;
+    }
+    const textoOtro = tipoActual?.nombre.trim().toLocaleLowerCase() === "otro"
+      ? "descripcion"
+      : valores.motivo_inasistencia === "otro"
+        ? "detalle_motivo"
+        : valores.tipo_permiso === "otro"
+          ? "otro_permiso"
+          : "";
+    const valorOtro = textoOtro ? valores[textoOtro] : undefined;
+    if (textoOtro && (typeof valorOtro !== "string" || valorOtro.trim().length < 20)) {
+      setMensajeValidacion("Cuando eliges Otro, explica el detalle con al menos 20 caracteres.");
       return;
     }
     const formulario = event.currentTarget;
@@ -221,7 +239,7 @@ export default function SelectorFormularioNovedad() {
         )}
       </div>
 
-      {id_rol === "1" && (
+      {id_rol === ROL_ID_APRENDIZ && (
         <div className="info-banner" role="status">
           Al registrar, la novedad se compartirá con todos los instructores
           asociados a tu ficha.
@@ -250,8 +268,6 @@ export default function SelectorFormularioNovedad() {
  
             <CampoSoporte
               key={`${idTipoNovedad}:${idCategoria}`}
-              requerido={categoriaActual?.soporte === "obligatorio"}
-              tipoSoporte={categoriaActual?.tipoSoporte ?? "documento_imagen"}
               archivos={archivosSoporte}
               onChangeArchivos={(archivos) => {
                 setArchivosSoporte(archivos);

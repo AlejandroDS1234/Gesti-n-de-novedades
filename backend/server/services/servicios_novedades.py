@@ -4,6 +4,12 @@ import uuid
 from pymongo import DESCENDING
 from bson import ObjectId
 from bson.errors import InvalidId
+from server.core.permisos import (
+    PERMISO_NOVEDADES_RESPONDER,
+    ROL_APRENDIZ,
+    ROL_INSTRUCTOR,
+    rol_tiene_permiso,
+)
 from server.core.database import coleccion_novedades, ejecutar_consulta
 from server.services.servicios_archivos import (
     CARPETA_SOPORTES,
@@ -96,6 +102,8 @@ def obtener_novedades_usuario(identi_user):
             "categoria_nombre": 1,
             "datos": 1,
             "soportes.nombre_original": 1,
+            "respuestas.id_respuesta": 1,
+            "respuestas.leida_por_autor": 1,
         },
     ).sort("fecha_registro", DESCENDING)
     return [_serializar(dict(novedad)) for novedad in novedades]
@@ -121,8 +129,9 @@ def obtener_novedad_usuario(id_novedad, identi_user):
             "soportes.tipo_mime": 1,
             "soportes.tamano_bytes": 1,
             "autor.nombre_user": 1,
-            "autor.id_rol": 1,
+            "autor.id_rol": ROL_APRENDIZ,
             "estado": 1,
+            "respuestas": 1,
         },
     )
     return _serializar(dict(novedad)) if novedad else None
@@ -166,12 +175,117 @@ def obtener_novedades_recibidas(identi_user):
             "datos": 1,
             "soportes.nombre_original": 1,
             "autor.nombre_user": 1,
-            "autor.id_rol": 1,
+            "autor.id_rol": ROL_APRENDIZ,
             "estado": 1,
             "destinatarios.$": 1,  # Solo trae el destinatario correspondiente
         },
     ).sort("fecha_registro", DESCENDING)
     return [_serializar(dict(novedad)) for novedad in novedades]
+
+
+def obtener_resumen_inicio(identi_user, incluir_propias, incluir_recibidas):
+    """Calcula contadores y las cinco novedades prioritarias para el inicio."""
+    identi_user = str(identi_user or "")
+    resumen = {"totales": {}, "contexto_ultimas": None, "ultimas": []}
+    if not identi_user:
+        return resumen
+
+    if incluir_propias:
+        filtro_propias = {"autor.identi_user": identi_user}
+        resumen["totales"]["registradas"] = coleccion_novedades.count_documents(
+            filtro_propias
+        )
+        resumen["totales"]["respondidas"] = coleccion_novedades.count_documents(
+            {**filtro_propias, "respuestas.0": {"$exists": True}}
+        )
+
+    if incluir_recibidas:
+        filtro_recibidas = {"destinatarios.identi_user": identi_user}
+        resumen["totales"]["recibidas"] = coleccion_novedades.count_documents(
+            filtro_recibidas
+        )
+        pipeline = [
+            {"$match": filtro_recibidas},
+            {"$unwind": "$destinatarios"},
+            {"$match": {"destinatarios.identi_user": identi_user}},
+            {
+                "$addFields": {
+                    "_pendiente_lectura": {
+                        "$ne": ["$destinatarios.leido", True]
+                    }
+                }
+            },
+            {"$sort": {"_pendiente_lectura": -1, "fecha_registro": -1}},
+            {"$limit": 5},
+            {
+                "$project": {
+                    "fecha_registro": 1,
+                    "tipo_nombre": 1,
+                    "categoria_nombre": 1,
+                    "autor.nombre_user": 1,
+                    "autor.id_rol": 1,
+                    "estado": 1,
+                    "destinatarios": ["$destinatarios"],
+                }
+            },
+        ]
+        resumen["contexto_ultimas"] = "recibida"
+        resumen["ultimas"] = [
+            _serializar(dict(novedad))
+            for novedad in coleccion_novedades.aggregate(pipeline)
+        ]
+    elif incluir_propias:
+        filtro_propias = {"autor.identi_user": identi_user}
+        pipeline = [
+            {"$match": filtro_propias},
+            {
+                "$addFields": {
+                    "_tiene_respuesta_sin_leer": {
+                        "$gt": [
+                            {
+                                "$size": {
+                                    "$filter": {
+                                        "input": {"$ifNull": ["$respuestas", []]},
+                                        "as": "respuesta",
+                                        "cond": {
+                                            "$ne": [
+                                                "$$respuesta.leida_por_autor",
+                                                True,
+                                            ]
+                                        },
+                                    }
+                                }
+                            },
+                            0,
+                        ]
+                    }
+                }
+            },
+            {
+                "$sort": {
+                    "_tiene_respuesta_sin_leer": -1,
+                    "fecha_registro": -1,
+                }
+            },
+            {"$limit": 5},
+            {
+                "$project": {
+                    "fecha_registro": 1,
+                    "tipo_nombre": 1,
+                    "categoria_nombre": 1,
+                    "datos": 1,
+                    "respuestas.id_respuesta": 1,
+                    "respuestas.leida_por_autor": 1,
+                }
+            },
+        ]
+        resumen["contexto_ultimas"] = "propia"
+        resumen["ultimas"] = [
+            _serializar(dict(novedad))
+            for novedad in coleccion_novedades.aggregate(pipeline)
+        ]
+
+    return resumen
 
 
 def contar_novedades_no_leidas(identi_user):
@@ -189,6 +303,47 @@ def contar_novedades_no_leidas(identi_user):
             }
         }
     )
+
+
+def contar_respuestas_no_leidas(identi_user):
+    """Cuenta respuestas nuevas en las novedades propias del usuario."""
+    if not identi_user:
+        return 0
+
+    conteo = list(
+        coleccion_novedades.aggregate(
+            [
+                {"$match": {"autor.identi_user": str(identi_user)}},
+                {"$unwind": "$respuestas"},
+                {"$match": {"respuestas.leida_por_autor": {"$ne": True}}},
+                {"$count": "cantidad"},
+            ]
+        )
+    )
+    return conteo[0]["cantidad"] if conteo else 0
+
+
+def marcar_respuestas_como_leidas(id_novedad, identi_user):
+    """Marca como leídas todas las respuestas pendientes de una novedad propia."""
+    oid = _a_object_id(id_novedad)
+    if oid is None or not identi_user:
+        return None
+
+    filtro_autor = {"_id": oid, "autor.identi_user": str(identi_user)}
+    if coleccion_novedades.find_one(filtro_autor, {"_id": 1}) is None:
+        return None
+
+    resultado = coleccion_novedades.update_one(
+        filtro_autor,
+        {
+            "$set": {
+                "respuestas.$[respuesta].leida_por_autor": True,
+                "respuestas.$[respuesta].fecha_lectura": datetime.now(),
+            }
+        },
+        array_filters=[{"respuesta.leida_por_autor": {"$ne": True}}],
+    )
+    return resultado.modified_count > 0
 
 
 def obtener_novedad_recibida(id_novedad, identi_user):
@@ -214,9 +369,10 @@ def obtener_novedad_recibida(id_novedad, identi_user):
             "soportes.tipo_mime": 1,
             "soportes.tamano_bytes": 1,
             "autor.nombre_user": 1,
-            "autor.id_rol": 1,
+            "autor.id_rol": ROL_APRENDIZ,
             "estado": 1,
             "destinatarios.$": 1,
+            "respuestas": 1,
         },
     )
     return _serializar(dict(novedad)) if novedad else None
@@ -284,6 +440,30 @@ def _buscar_soporte_seguro(novedad, nombre_guardado):
     return {**soporte, "ruta": ruta_absoluta}
 
 
+def _id_opcion_novedad(valor):
+    if isinstance(valor, dict):
+        valor = valor.get("id", "")
+    return valor if isinstance(valor, str) else ""
+
+
+def _validar_textos_otro(tipo, datos):
+    campos = []
+    if str(tipo.get("nom_novedad", "")).strip().casefold() == "otro":
+        campos.append(("descripcion", "La descripcion de la novedad"))
+    if _id_opcion_novedad(datos.get("motivo_inasistencia")).casefold() == "otro":
+        campos.append(("detalle_motivo", "El detalle del motivo"))
+    if _id_opcion_novedad(datos.get("tipo_permiso")).casefold() == "otro":
+        campos.append(("otro_permiso", "El detalle del permiso"))
+
+    for nombre, etiqueta in campos:
+        valor = datos.get(nombre)
+        if not isinstance(valor, str) or len(valor.strip()) < 20:
+            raise ValueError(
+                f"{etiqueta} debe tener al menos 20 caracteres cuando eliges Otro"
+            )
+        datos[nombre] = valor.strip()
+
+
 def guardar_novedad(
     identi_user,
     id_rol,
@@ -302,6 +482,8 @@ def guardar_novedad(
     """
     datos = datos or {}
     archivos = normalizar_archivos_soporte(archivos)
+    if not archivos:
+        raise ValueError("Debes adjuntar al menos un soporte para registrar la novedad")
 
     # Validaciones contra PostgreSQL
     if not existe_usuario(identi_user):
@@ -319,6 +501,8 @@ def guardar_novedad(
     )
     if tipo is None:
         return None
+
+    _validar_textos_otro(tipo, datos)
 
     categorias_del_tipo = ejecutar_consulta(
         """
@@ -347,14 +531,14 @@ def guardar_novedad(
             "Debes seleccionar una categoría para este tipo de novedad",
         )
 
-    if str(id_rol) == "1":
+    if str(id_rol) == str(ROL_APRENDIZ):
         destinatarios = obtener_instructores_aprendiz(identi_user)
         if not destinatarios:
             raise ValueError(
                 "No se encontraron instructores asociados a tu ficha. "
                 "No se registró la novedad."
             )
-    elif str(id_rol) == "2":
+    elif str(id_rol) == str(ROL_INSTRUCTOR):
         destinatarios = obtener_coordinadores_instructor(identi_user)
         if not destinatarios:
             raise ValueError(
@@ -534,16 +718,32 @@ def marcar_como_leida(id_novedad, identi_user):
     return False
 
 
-def agregar_respuesta(id_novedad, identi_user, mensaje, archivos=None):
+def agregar_respuesta(id_novedad, identi_user, mensaje, id_rol, archivos=None):
     oid = _a_object_id(id_novedad)
     if oid is None or not existe_usuario(identi_user):
         return False
+    if not rol_tiene_permiso(id_rol, PERMISO_NOVEDADES_RESPONDER):
+        return False
+
+    filtro_novedad = {
+        "_id": oid,
+        "destinatarios.identi_user": str(identi_user),
+    }
+    if coleccion_novedades.find_one(filtro_novedad, {"_id": 1}) is None:
+        return False
+
+    usuario = obtener_usuario_por_id(identi_user)
+    nombre_usuario = unir_nombre_usuario(usuario or {}).get("nombre") or "Usuario"
     archivos = normalizar_archivos_soporte(archivos)
     respuesta = {
         "id_respuesta": uuid.uuid4().hex,
         "identi_user": str(identi_user),
+        "nombre_user": nombre_usuario,
+        "id_rol": int(id_rol),
         "mensaje": mensaje,
         "fecha": datetime.now(),
+        "leida_por_autor": False,
+        "fecha_lectura": None,
         "soportes": [],
     }
     soportes = []
@@ -554,7 +754,7 @@ def agregar_respuesta(id_novedad, identi_user, mensaje, archivos=None):
                 soportes.append(soporte)
         respuesta["soportes"] = soportes
         resultado = coleccion_novedades.update_one(
-            {"_id": oid}, {"$push": {"respuestas": respuesta}}
+            filtro_novedad, {"$push": {"respuestas": respuesta}}
         )
         if resultado.modified_count != 1:
             raise RuntimeError("No se pudo asociar la respuesta a la novedad")

@@ -24,6 +24,18 @@ export type SoporteNovedad = {
   tamano_bytes?: number;
 };
 
+export type RespuestaNovedad = {
+  id_respuesta: string;
+  identi_user?: string;
+  nombre_user?: string;
+  id_rol?: number;
+  mensaje?: string;
+  fecha?: string;
+  leida_por_autor?: boolean;
+  fecha_lectura?: string | null;
+  soportes?: SoporteNovedad[];
+};
+
 export type NovedadUsuario = {
   _id: string;
   id_tipo_novedad?: number | string;
@@ -33,6 +45,7 @@ export type NovedadUsuario = {
   categoria_nombre?: string;
   datos: Record<string, DatoNovedad>;
   soportes?: SoporteNovedad[];
+  respuestas?: RespuestaNovedad[];
   autor?: { nombre_user?: string; id_rol?: number };
   estado?: string | number;
 };
@@ -78,6 +91,16 @@ type RespuestaContadorNovedades = {
   success: boolean;
   data?: { cantidad: number };
   message?: string;
+};
+
+export type ResumenInicio = {
+  totales: {
+    registradas?: number;
+    respondidas?: number;
+    recibidas?: number;
+  };
+  contexto_ultimas: "propia" | "recibida" | null;
+  ultimas: NovedadRecibida[];
 };
 
 // -----------------------------------------------------------
@@ -133,8 +156,12 @@ async function enviarNovedad(datos: FormData) {
 }
 
 export function useRegistrarNovedad() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (datos: FormData) => enviarNovedad(datos),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["resumen-inicio"] });
+    },
   });
 }
 
@@ -212,6 +239,29 @@ export function useNovedadesRecibidas(identiUser: string) {
   });
 }
 
+async function consultarResumenInicio(): Promise<ResumenInicio> {
+  const respuesta = await fetch("/api/inicio/resumen");
+  const resultado = (await respuesta.json()) as {
+    success: boolean;
+    data?: ResumenInicio;
+    message?: string;
+  };
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudo cargar el resumen de inicio.");
+  }
+  return resultado.data;
+}
+
+export function useResumenInicio(identiUser: string) {
+  return useQuery({
+    queryKey: ["resumen-inicio", identiUser],
+    queryFn: consultarResumenInicio,
+    enabled: Boolean(identiUser),
+    staleTime: 20_000,
+    refetchInterval: 60_000,
+  });
+}
+
 async function consultarContadorNovedadesNoLeidas(): Promise<number> {
   const respuesta = await fetch("/api/novedades_recibidas/no_leidas/contador");
   const resultado = (await respuesta.json()) as RespuestaContadorNovedades;
@@ -221,13 +271,38 @@ async function consultarContadorNovedadesNoLeidas(): Promise<number> {
   return resultado.data.cantidad;
 }
 
-export function useContadorNovedadesNoLeidas(identiUser: string) {
+export function useContadorNovedadesNoLeidas(
+  identiUser: string,
+  habilitado = true,
+) {
   return useQuery({
     queryKey: ["novedades-recibidas", "no-leidas", identiUser],
     queryFn: consultarContadorNovedadesNoLeidas,
-    enabled: Boolean(identiUser),
+    enabled: Boolean(identiUser) && habilitado,
     staleTime: 10_000,
     refetchInterval: 30_000,
+  });
+}
+
+async function consultarContadorRespuestasNoLeidas(): Promise<number> {
+  const respuesta = await fetch("/api/mis_novedades/respuestas/no_leidas/contador");
+  const resultado = (await respuesta.json()) as RespuestaContadorNovedades;
+  if (!respuesta.ok || !resultado.success || !resultado.data) {
+    throw new Error(resultado.message ?? "No se pudo consultar el contador de respuestas.");
+  }
+  return resultado.data.cantidad;
+}
+
+export function useContadorRespuestasNoLeidas(
+  identiUser: string,
+  habilitado = true,
+) {
+  return useQuery({
+    queryKey: ["respuestas-novedad", "no-leidas", identiUser],
+    queryFn: consultarContadorRespuestasNoLeidas,
+    enabled: Boolean(identiUser) && habilitado,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
   });
 }
 
@@ -245,6 +320,73 @@ export function useNovedadRecibida(idNovedad: string, identiUser: string) {
     queryKey: ["novedad-recibida", identiUser, idNovedad],
     queryFn: () => consultarNovedadRecibida(idNovedad),
     enabled: Boolean(idNovedad && identiUser),
+  });
+}
+
+async function enviarRespuestaNovedad({
+  idNovedad,
+  mensaje,
+}: {
+  idNovedad: string;
+  mensaje: string;
+}) {
+  const respuesta = await fetch(
+    `/api/novedades/${encodeURIComponent(idNovedad)}/respuestas`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mensaje }),
+    },
+  );
+  const resultado = (await respuesta.json()) as RespuestaAccionNovedad;
+  if (!respuesta.ok || !resultado.success) {
+    throw new Error(resultado.message ?? "No se pudo enviar la respuesta.");
+  }
+  return resultado;
+}
+
+export function useResponderNovedad(identiUser: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: enviarRespuestaNovedad,
+    onSuccess: async (_resultado, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["novedades-recibidas", identiUser] }),
+        queryClient.invalidateQueries({
+          queryKey: ["novedad-recibida", identiUser, variables.idNovedad],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["resumen-inicio", identiUser] }),
+      ]);
+    },
+  });
+}
+
+async function marcarRespuestasNovedadComoLeidas(idNovedad: string) {
+  const respuesta = await fetch(
+    `/api/mis_novedades/${encodeURIComponent(idNovedad)}/respuestas/leidas`,
+    { method: "POST" },
+  );
+  const resultado = (await respuesta.json()) as RespuestaAccionNovedad;
+  if (!respuesta.ok || !resultado.success) {
+    throw new Error(resultado.message ?? "No se pudieron marcar las respuestas como leídas.");
+  }
+  return resultado;
+}
+
+export function useMarcarRespuestasNovedadComoLeidas(identiUser: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: marcarRespuestasNovedadComoLeidas,
+    onSuccess: async (_resultado, idNovedad) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["novedades-usuario", identiUser] }),
+        queryClient.invalidateQueries({ queryKey: ["novedad-usuario", identiUser, idNovedad] }),
+        queryClient.invalidateQueries({
+          queryKey: ["respuestas-novedad", "no-leidas", identiUser],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["resumen-inicio", identiUser] }),
+      ]);
+    },
   });
 }
 
@@ -270,6 +412,7 @@ export function useMarcarNovedadComoLeida(identiUser: string) {
           queryKey: ["novedades-recibidas", "no-leidas", identiUser],
         }),
         queryClient.invalidateQueries({ queryKey: ["novedad-recibida", identiUser] }),
+        queryClient.invalidateQueries({ queryKey: ["resumen-inicio", identiUser] }),
       ]);
     },
   });

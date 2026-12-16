@@ -8,6 +8,7 @@ from server.services.servicios_sesion import (
     cerrar_sesion,
 )
 from server.core.decoradores import necesita
+from server.core.permisos import permisos_de_usuario
 
 sesion_bp = Blueprint("session", __name__)
 
@@ -32,12 +33,17 @@ def sesion():
             "estado_user",
             "id_rol",
             "nombre_rol",
+            "permisos",
         ]
         for dt in datos_solicitados
     )
     if verificar_datos_validos:
         return error_response("Solicitud inválida", 400)
-    usuario_filtrado = {dt: usuario[dt] for dt in datos_solicitados}
+    usuario_filtrado = {
+        dt: usuario[dt] for dt in datos_solicitados if dt != "permisos"
+    }
+    if "permisos" in datos_solicitados:
+        usuario_filtrado["permisos"] = permisos_de_usuario(usuario)
     print("usuario filtrado", usuario_filtrado, "datos solicitados", datos_solicitados)
     return success_response(usuario_filtrado, 200)
 

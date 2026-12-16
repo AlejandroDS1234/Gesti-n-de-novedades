@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: 3200,
     host: "0.0.0.0",
-    allowedHosts: ["similarly-assignment-stereo-wear.trycloudflare.com"],
+    allowedHosts: [".trycloudflare.com"],
     watch: {
       usePolling: true, // â† Agregar esto
     },

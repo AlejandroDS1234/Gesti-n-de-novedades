@@ -131,6 +131,11 @@ export function CampoFormulario({
 }) {
   const clase = campo.ancho || campo.tipo === "textarea" || campo.tipo === "checkbox-group" ? "field field-wide" : "field";
   const requerido = campo.requerido ?? false;
+  const minLengthCondicional = campo.minLengthCuando &&
+    valores[campo.minLengthCuando.campo] === campo.minLengthCuando.valor
+    ? campo.minLengthCuando.minimo
+    : undefined;
+  const minLength = Math.max(campo.minLength ?? 0, minLengthCondicional ?? 0) || undefined;
   const valorCondicional = campo.visibleCuando && valores[campo.visibleCuando.campo];
   if (campo.visibleCuando && valorCondicional !== campo.visibleCuando.valor) return null;
 
@@ -168,7 +173,7 @@ export function CampoFormulario({
           name={campo.nombre}
           placeholder={campo.placeholder}
           required={requerido}
-          minLength={campo.minLength}
+          minLength={minLength}
           maxLength={campo.maxLength}
           value={typeof value === "string" ? value : ""}
           onChange={(event) => onChange(campo.nombre, event.currentTarget.value)}
@@ -191,6 +196,7 @@ export function CampoFormulario({
           name={campo.nombre}
           placeholder={campo.placeholder}
           required={requerido}
+          minLength={minLength}
           min={campo.min}
           max={campo.max}
           value={typeof value === "string" ? value : ""}
@@ -202,28 +208,21 @@ export function CampoFormulario({
 }
 
 export function CampoSoporte({
-  requerido,
-  tipoSoporte,
   archivos,
   onChangeArchivos,
 }: {
-  requerido: boolean;
-  tipoSoporte: "documento" | "imagen" | "documento_imagen";
   archivos: File[];
   onChangeArchivos: (archivos: File[]) => void;
 }) {
-  const maximoArchivos = 5;
-  const tamanoMaximoArchivo = 10 * 1024 * 1024;
-  const tamanoMaximoTotal = 50 * 1024 * 1024;
+  const maximoArchivos = 3;
+  const tamanoMaximoArchivo = 5 * 1024 * 1024;
+  const tamanoMaximoTotal = 15 * 1024 * 1024;
   const inputRef = useRef<HTMLInputElement>(null);
   const [mensajeError, setMensajeError] = useState("");
-  const accept = tipoSoporte === "imagen"
-    ? "image/jpeg,image/png"
-    : tipoSoporte === "documento"
-      ? "application/pdf"
-      : "application/pdf,image/jpeg,image/png";
+  const [validando, setValidando] = useState(false);
+  const accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 
-  function agregarArchivos(seleccion: FileList | null) {
+  async function agregarArchivos(seleccion: FileList | null) {
     const nuevosArchivos = Array.from(seleccion ?? []);
     if (!nuevosArchivos.length) return;
 
@@ -237,15 +236,29 @@ export function CampoSoporte({
       return true;
     });
 
+    setValidando(true);
+    try {
+      for (const archivo of sinDuplicados) {
+        const extension = archivo.name.split(".").pop()?.toLocaleLowerCase();
+        const bytes = new Uint8Array(await archivo.slice(0, 8).arrayBuffer());
+        const esPdf = extension === "pdf" && new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
+        const esPng = extension === "png" && bytes.join(",") === "137,80,78,71,13,10,26,10";
+        const esJpg = ["jpg", "jpeg"].includes(extension ?? "") && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+        if (!(esPdf || esPng || esJpg)) {
+          setMensajeError(`${archivo.name} necesita extension y contenido PDF, JPG o PNG validos.`);
+          return;
+        }
+      }
+
     const archivoGrande = sinDuplicados.find(
       (archivo) => archivo.size > tamanoMaximoArchivo,
     );
     if (archivoGrande) {
-      setMensajeError(`${archivoGrande.name} supera el máximo de 10 MB.`);
+      setMensajeError(archivoGrande.name + " supera el maximo de 5 MB.");
       return;
     }
     if (archivos.length + sinDuplicados.length > maximoArchivos) {
-      setMensajeError(`Puedes adjuntar como máximo ${maximoArchivos} archivos.`);
+      setMensajeError("Puedes adjuntar como maximo " + maximoArchivos + " archivos.");
       return;
     }
     const tamanoTotal = [...archivos, ...sinDuplicados].reduce(
@@ -253,18 +266,21 @@ export function CampoSoporte({
       0,
     );
     if (tamanoTotal > tamanoMaximoTotal) {
-      setMensajeError("Los archivos no pueden superar 50 MB en total.");
+      setMensajeError("Los archivos no pueden superar 15 MB en total.");
       return;
     }
 
     onChangeArchivos([...archivos, ...sinDuplicados]);
     setMensajeError("");
+    } finally {
+      setValidando(false);
+    }
   }
 
   return (
     <div className="field field-wide support-uploader">
       <div className="support-heading">
-        <p><span className="required">{requerido ? "*" : ""}</span> Soportes o evidencias</p>
+        <p><span className="required">*</span> Soportes o evidencias</p>
         <span className="support-count">{archivos.length}/{maximoArchivos}</span>
       </div>
       <div className="support-picker">
@@ -275,7 +291,7 @@ export function CampoSoporte({
           accept={accept}
           multiple
           onChange={(event) => {
-            agregarArchivos(event.currentTarget.files);
+            void agregarArchivos(event.currentTarget.files);
             event.currentTarget.value = "";
           }}
         />
@@ -286,9 +302,10 @@ export function CampoSoporte({
         <button
           className="btn-secondary"
           type="button"
+          disabled={validando}
           onClick={() => inputRef.current?.click()}
         >
-          + Agregar archivos
+          {validando ? "Validando archivos..." : "+ Agregar archivos"}
         </button>
       </div>
 
@@ -328,12 +345,9 @@ export function CampoSoporte({
       )}
 
       {mensajeError && <small className="support-error" role="alert">{mensajeError}</small>}
-      {requerido && archivos.length === 0 && (
-        <small>Debes agregar al menos una evidencia para esta novedad.</small>
-      )}
       <small>
-        Hasta {maximoArchivos} archivos, máximo 10 MB cada uno y 50 MB en total.
-        Formatos permitidos: {tipoSoporte === "imagen" ? "JPG o PNG" : tipoSoporte === "documento" ? "PDF" : "PDF, JPG o PNG"}.
+        Obligatorio. Hasta {maximoArchivos} archivos, maximo 5 MB cada uno (15 MB en total).
+        Formatos permitidos: PDF, JPG o PNG; se verifica extension y contenido.
       </small>
     </div>
   );

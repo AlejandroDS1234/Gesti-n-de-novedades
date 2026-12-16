@@ -6,6 +6,7 @@ import {
   selectorFichas,
 } from "../../pages/registrar_novedad/formularios/catalogo_tipos_novedades";
 import "../../css/inicio.css";
+import { ROL_ID_INSTRUCTOR } from "../../utils/roles";
 
 type ContextoNovedad = "recibida" | "propia";
 type MetadatoCampo = { etiqueta: string; tipo: string; orden: number; ancho: boolean };
@@ -58,7 +59,7 @@ function metadatosDeCampos(novedad: NovedadUsuario): Map<string, MetadatoCampo> 
   );
   const campos = [...(tipo?.campos_independientes ?? []), ...(categoria?.campos ?? [])];
   if (
-    String(novedad.autor?.id_rol ?? "") === "2" &&
+    String(novedad.autor?.id_rol ?? "") === ROL_ID_INSTRUCTOR &&
     !campos.some((campo) => campo.fuenteOpciones === "fichas")
   ) {
     campos.unshift(selectorFichas());
@@ -106,7 +107,7 @@ function MiniaturaPdf({ url, nombre }: { url: string; nombre: string }) {
   useEffect(() => {
     const controlador = new AbortController();
     let activo = true;
-    let documento: { destroy: () => Promise<void> } | undefined;
+    let destruirCarga: (() => Promise<void>) | undefined;
 
     async function dibujarPrimeraPagina() {
       try {
@@ -115,8 +116,9 @@ function MiniaturaPdf({ url, nombre }: { url: string; nombre: string }) {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
         const archivo = await respuesta.arrayBuffer();
-        const pdf = await pdfjs.getDocument({ data: archivo }).promise;
-        documento = pdf;
+        const carga = pdfjs.getDocument({ data: archivo });
+        destruirCarga = () => carga.destroy();
+        const pdf = await carga.promise;
         const pagina = await pdf.getPage(1);
         const escala = Math.min(1, 320 / pagina.getViewport({ scale: 1 }).width);
         const vista = pagina.getViewport({ scale: escala });
@@ -129,7 +131,7 @@ function MiniaturaPdf({ url, nombre }: { url: string; nombre: string }) {
         elemento.style.width = `${vista.width}px`;
         elemento.style.height = `${vista.height}px`;
         contexto.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        await pagina.render({ canvasContext: contexto, viewport: vista }).promise;
+        await pagina.render({ canvas: elemento, canvasContext: contexto, viewport: vista }).promise;
         if (activo) setCargando(false);
       } catch {
         if (activo && !controlador.signal.aborted) {
@@ -143,7 +145,7 @@ function MiniaturaPdf({ url, nombre }: { url: string; nombre: string }) {
     return () => {
       activo = false;
       controlador.abort();
-      void documento?.destroy();
+      void destruirCarga?.();
     };
   }, [url]);
 
@@ -310,14 +312,38 @@ export default function DetalleNovedadCompartido({ novedad, contexto }: {
         </div>)}
       </dl>}
     </section> 
-    <section className="detail-section" aria-labelledby="detalle-soportes-titulo">
-      <div className="detail-section-heading"><div><h3 id="detalle-soportes-titulo">Archivos adjuntos</h3></div>
-        <span className="count-badge">{soportes.length} archivos</span></div>
-      {!soportes.length ? <p className="muted">Esta novedad no tiene archivos adjuntos.</p> : <div className="detail-support-grid">
-        {soportes.map((soporte, indice) => <TarjetaSoporte key={soporte.nombre_guardado ?? `${soporte.nombre_original}-${indice}`}
-          contexto={contexto} idNovedad={novedad._id} soporte={soporte} onAbrir={() => setSoporteAbierto(soporte)} />)}
-      </div>}
-    </section>
+    {novedad.respuestas?.length ? (
+      <section className="detail-section" aria-labelledby="detalle-respuestas-titulo">
+        <div className="detail-section-heading">
+          <h3 id="detalle-respuestas-titulo">Respuestas</h3>
+          <span className="count-badge">{novedad.respuestas?.length ?? 0}</span>
+        </div>
+        <div className="notice-replies-list">
+          {novedad.respuestas.map((respuesta) => (
+            <article className="notice-reply" key={respuesta.id_respuesta}>
+              <header>
+                <strong>{respuesta.nombre_user || "Equipo de seguimiento"}</strong>
+                <time dateTime={respuesta.fecha}>{mostrarFecha(respuesta.fecha)}</time>
+              </header>
+              {!respuesta.leida_por_autor && contexto === "propia" && (
+                <span className="notice-reply-unread">Respuesta sin leer</span>
+              )}
+              <p>{respuesta.mensaje}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    ) : null}
+    {soportes.length > 0 && (
+      <section className="detail-section" aria-labelledby="detalle-soportes-titulo">
+        <div className="detail-section-heading"><div><h3 id="detalle-soportes-titulo">Archivos adjuntos</h3></div>
+          <span className="count-badge">{soportes.length} archivos</span></div>
+        <div className="detail-support-grid">
+          {soportes.map((soporte, indice) => <TarjetaSoporte key={soporte.nombre_guardado ?? `${soporte.nombre_original}-${indice}`}
+            contexto={contexto} idNovedad={novedad._id} soporte={soporte} onAbrir={() => setSoporteAbierto(soporte)} />)}
+        </div>
+      </section>
+    )}
     {soporteAbierto && <ModalSoporte contexto={contexto} idNovedad={novedad._id} soporte={soporteAbierto} onCerrar={() => setSoporteAbierto(null)} />}
   </>;
 }

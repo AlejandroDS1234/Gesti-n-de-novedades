@@ -5,10 +5,17 @@ from werkzeug.utils import secure_filename
 
 CARPETA_SOPORTES = os.getenv("CARPETA_SOPORTES", "./static/uploads/novedades")
 os.makedirs(CARPETA_SOPORTES, exist_ok=True)
-tipos_archivos = {"pdf", "png", "jpg", "jpeg", "doc", "docx", "xls", "xlsx"}
-Tamano_maximo = 10 * 1024 * 1024  # 10 MB
-Cantidad_maxima_archivos = 5
+tipos_archivos = {"pdf", "png", "jpg", "jpeg"}
+tipos_mime_archivos = {
+    "pdf": "application/pdf",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+}
+Tamano_maximo = 5 * 1024 * 1024  # 5 MB por archivo
+Cantidad_maxima_archivos = 3
 Tamano_total_maximo = Cantidad_maxima_archivos * Tamano_maximo
+Tamano_maximo_peticion = Tamano_total_maximo + 1024 * 1024  # margen multipart
 
 
 def normalizar_archivos_soporte(archivos):
@@ -23,6 +30,16 @@ def normalizar_archivos_soporte(archivos):
             f"Puedes adjuntar como máximo {Cantidad_maxima_archivos} archivos"
         )
     return archivos_validos
+
+
+def _tipo_real_archivo(firma):
+    if firma.startswith(b"%PDF-"):
+        return "pdf"
+    if firma.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if firma.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    return None
 
 
 def guardar_archivo_soporte(archivo, identi_user):
@@ -41,26 +58,48 @@ def guardar_archivo_soporte(archivo, identi_user):
     os.makedirs(carpeta_destino, exist_ok=True)
 
     nombre_original = secure_filename(archivo.filename)
-    extension = (
-        nombre_original.rsplit(".", 1)[-1].lower() if "." in nombre_original else ""
-    )
+    extension = os.path.splitext(nombre_original)[1].lower().lstrip(".")
     if extension not in tipos_archivos:
         raise ValueError(f"Extensión no permitida: .{extension}")
 
+    try:
+        archivo.stream.seek(0, os.SEEK_END)
+        tamano = archivo.stream.tell()
+        archivo.stream.seek(0)
+        firma = archivo.stream.read(1024)
+        archivo.stream.seek(0)
+    except (AttributeError, OSError, ValueError) as error:
+        raise ValueError("No se pudo validar el contenido del archivo") from error
+
+    if tamano > Tamano_maximo:
+        raise ValueError("Cada archivo debe pesar como maximo 5 MB")
+
+    extension_real = _tipo_real_archivo(firma)
+    son_extensiones_jpg = extension in {"jpg", "jpeg"} and extension_real == "jpg"
+    if extension != extension_real and not son_extensiones_jpg:
+        raise ValueError(
+            "La extensiÃ³n no coincide con el contenido real. Usa PDF, JPG o PNG."
+        )
+
     nombre_guardado = f"{uuid.uuid4().hex}.{extension}"
     ruta = os.path.join(carpeta_destino, nombre_guardado)
-    archivo.save(ruta)
+    try:
+        archivo.save(ruta)
+    except Exception:
+        if os.path.isfile(ruta):
+            os.remove(ruta)
+        raise
 
     tamano = os.path.getsize(ruta)
     if tamano > Tamano_maximo:
         os.remove(ruta)
-        raise ValueError("El archivo supera el tamaño máximo de 10 MB")
+        raise ValueError("El archivo supera el tamano maximo de 5 MB")
 
     return {
         "nombre_original": nombre_original,
         "nombre_guardado": nombre_guardado,
         "ruta": ruta.replace("\\", "/"),
-        "tipo_mime": archivo.mimetype,
+        "tipo_mime": tipos_mime_archivos[extension_real],
         "tamano_bytes": tamano,
         "fecha_subida": datetime.now(),
     }

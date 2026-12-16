@@ -1,8 +1,12 @@
 import { useState, useEffect } from "react";
 import { useSesion } from "../../api/sesion";
-import { useContadorNovedadesNoLeidas } from "../../api/novedades";
+import {
+  useContadorNovedadesNoLeidas,
+  useContadorRespuestasNoLeidas,
+} from "../../api/novedades";
 import { useNavigate, useLocation } from "react-router-dom";
 import CambioContrasenaModal from "./CambioContrasenaModal";
+import { PERMISOS, tienePermiso } from "../../utils/permisos";
 
 export default function Header() {
   const TEMA_KEY = "cbi-tema";
@@ -16,11 +20,38 @@ export default function Header() {
       return "oscuro";
     }
   });
-  const { data } = useSesion(["nombre_rol", "nombre1_user", "identi_user", "id_rol"]);
+  const { data } = useSesion(["nombre_rol", "nombre1_user", "identi_user", "permisos"]);
+  const identiUser = String(data?.data?.identi_user ?? "");
+  const permisos = data?.data?.permisos;
+  const puedeVerNotificaciones = tienePermiso(permisos, PERMISOS.verNotificaciones);
+  const puedeVerPropias = tienePermiso(permisos, PERMISOS.verNovedadesPropias);
+  const puedeVerRecibidas = tienePermiso(permisos, PERMISOS.verNovedadesRecibidas);
+  const puedeVerRespuestasPendientes = tienePermiso(
+    permisos,
+    PERMISOS.verRespuestasPendientes,
+  );
+  const puedeVerRecibidasPendientes = tienePermiso(
+    permisos,
+    PERMISOS.verNovedadesRecibidasPendientes,
+  );
   const contadorNoLeidas = useContadorNovedadesNoLeidas(
-    String(data?.data?.identi_user ?? ""),
+    identiUser,
+    puedeVerRecibidasPendientes,
+  );
+  const contadorRespuestas = useContadorRespuestasNoLeidas(
+    identiUser,
+    puedeVerRespuestasPendientes,
   );
   const rolActual = pathname.split("/")[1];
+  const cantidadNotificaciones =
+    (puedeVerRecibidasPendientes ? contadorNoLeidas.data ?? 0 : 0) +
+    (puedeVerRespuestasPendientes ? contadorRespuestas.data ?? 0 : 0);
+  const destinoNotificaciones = puedeVerPropias &&
+    puedeVerRespuestasPendientes && (contadorRespuestas.data ?? 0) > 0
+    ? `/${rolActual}/mis_novedades`
+    : puedeVerRecibidas
+      ? `/${rolActual}/novedades_recibidas`
+      : `/${rolActual}/mis_novedades`;
   useEffect(() => {
     document.documentElement.dataset.tema = tema;
     localStorage.setItem(TEMA_KEY, tema);
@@ -60,14 +91,14 @@ export default function Header() {
               {tema === "oscuro" ? "Modo claro" : "Modo oscuro"}
             </span>
           </button>
-          {data?.data?.id_rol != 4 && 
+          {puedeVerNotificaciones &&
           <button
             className="bell"
             type="button"
-            aria-label="Notificaciones"
-            onClick={() => navigate(`/${rolActual}/novedades_recibidas`)}
+            aria-label={`Notificaciones: ${cantidadNotificaciones} pendientes`}
+            onClick={() => navigate(destinoNotificaciones)}
           >
-            {contadorNoLeidas?.data === 0 ? (
+            {cantidadNotificaciones === 0 ? (
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -103,7 +134,7 @@ export default function Header() {
                 <path d="M4 2C2.8 3.7 2 5.7 2 8" />
               </svg>
               
-                <span className="notification-badge">{contadorNoLeidas.data}</span>
+                <span className="notification-badge">{cantidadNotificaciones}</span>
             
               </div>
             )}

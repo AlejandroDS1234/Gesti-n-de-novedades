@@ -27,7 +27,7 @@ function Index() {
           </div>
         </div>
 
-        <div class="espa">  </div>
+        <div className="espa">  </div>
         
         <div className="enlaces-navbar">
 
@@ -121,7 +121,7 @@ function Index() {
               Centro de Biotecnología Industrial · CBI Palmira
             </p>
 
-            <ol class="login">
+            <ol className="login">
               <a href="/login">login</a>
             </ol>
 

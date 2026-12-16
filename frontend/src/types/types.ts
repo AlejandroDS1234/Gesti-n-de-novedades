@@ -19,4 +19,5 @@ export type usuario = {
   estado_user: string;
   id_rol: string;
   nombre_rol: string;
+  permisos?: string[];
 };

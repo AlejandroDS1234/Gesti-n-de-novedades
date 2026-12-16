@@ -1,4 +1,6 @@
-﻿export type OpcionCampo = { id: string; nombre: string };
+import { ROL_ID_APRENDIZ, ROL_ID_INSTRUCTOR } from "../../../utils/roles";
+
+export type OpcionCampo = { id: string; nombre: string };
 
 /** Reglas compartidas por el hook de consulta y el control que muestra las opciones. */
 export const fuentesOpciones = {
@@ -37,6 +39,7 @@ export type CampoNovedad = {
   minLength?: number;
   maxLength?: number;
   visibleCuando?: { campo: string; valor: string };
+  minLengthCuando?: { campo: string; valor: string; minimo: number };
 };
 
 export type CategoriaTipoNovedad = {
@@ -138,6 +141,7 @@ function tipoPersonal(): CategoriaTipoNovedad {
             requerido: true,
             ancho: true,
             maxLength: 1000,
+            minLengthCuando: { campo: "motivo_inasistencia", valor: "otro", minimo: 20 },
           }),
           campo("fecha_inicio", "Fecha de inicio", "date", {
             requerido: true,
@@ -288,7 +292,7 @@ export const camposComunesRegistro: CampoNovedad[] = [
 
 export const catalogoTiposNovedad: TiposPorRol[] = [
   {
-    id_rol: "1",
+    id_rol: ROL_ID_APRENDIZ,
     nombre: "Aprendiz",
     Tipos_novedad: [
       ...tiposPersonalesYAmbiente,
@@ -304,7 +308,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
     ],
   },
   {
-    id_rol: "2",
+    id_rol: ROL_ID_INSTRUCTOR,
     nombre: "Instructor",
     Tipos_novedad: [
       ...tiposPersonalesYAmbiente,
@@ -605,6 +609,7 @@ export const catalogoTiposNovedad: TiposPorRol[] = [
               campo("otro_permiso", "Otro permiso", "text", {
                 requerido: true,
                 visibleCuando: { campo: "tipo_permiso", valor: "otro" },
+                minLength: 20,
               }),
               campo("fecha_inicio", "Fecha de inicio", "date", {
                 requerido: true,

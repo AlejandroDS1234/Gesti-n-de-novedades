@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { claseEstado, formatFecha } from "../../funciones generales";
+import { Link, useLocation } from "react-router-dom";
+import { useSesion } from "../../api/sesion";
+import { useResumenInicio } from "../../api/novedades";
+import TarjetaNovedad from "../../components/novedades/TarjetaNovedad";
+import { PERMISOS, tienePermiso } from "../../utils/permisos";
 import "../../css/inicio.css";
 
 const mensajes = [
@@ -10,30 +14,78 @@ const mensajes = [
 
 export default function Inicio() {
   const [slide, setSlide] = useState(0);
+  const location = useLocation();
+  const rutaBase = `/${location.pathname.split("/")[1] || "aprendiz"}`;
+  const sesion = useSesion(["identi_user", "nombre1_user", "permisos"]);
+  const identiUser = String(sesion.data?.data?.identi_user ?? "");
+  const permisos = sesion.data?.data?.permisos;
+  const puedeCrear = tienePermiso(permisos, PERMISOS.crearNovedades);
+  const puedeVerPropias = tienePermiso(permisos, PERMISOS.verNovedadesPropias);
+  const puedeVerRecibidas = tienePermiso(permisos, PERMISOS.verNovedadesRecibidas);
+  const resumen = useResumenInicio(identiUser);
+  const datosResumen = resumen.data;
+  const contextoUltimas = datosResumen?.contexto_ultimas;
+  const rutaLista = contextoUltimas === "recibida"
+    ? `${rutaBase}/novedades_recibidas`
+    : `${rutaBase}/mis_novedades`;
   const tarjetas = [
-    { icono: "▤", numero: 0, texto: "Novedades registradas" },
-    { icono: "✔", numero: 0, texto: "En proceso" },
-    { icono: "◉", numero: 0, texto: "Respondidas" },
-    { icono: "▣", numero: 0, texto: "Vencidas" },
+    ...(puedeVerPropias
+      ? [
+          {
+            icono: "▤",
+            numero: datosResumen?.totales.registradas,
+            texto: "Novedades registradas",
+            destino: `${rutaBase}/mis_novedades`,
+          },
+          {
+            icono: "✓",
+            numero: datosResumen?.totales.respondidas,
+            texto: "Novedades respondidas",
+            destino: `${rutaBase}/mis_novedades?respuestas=con-respuestas`,
+          },
+        ]
+      : []),
+    ...(puedeVerRecibidas
+      ? [
+          {
+            icono: "◉",
+            numero: datosResumen?.totales.recibidas,
+            texto: "Novedades recibidas",
+            destino: `${rutaBase}/novedades_recibidas`,
+          },
+        ]
+      : []),
   ];
+  const nombre = sesion.data?.data?.nombre1_user || "Usuario";
 
   return (
     <>
       <section className="hero">
         <div className="hero-text">
-          <h2>¡Hola, Usuario!</h2>
+          <h2>¡Hola, {nombre}!</h2>
           <p>Bienvenido al sistema de Gestión de Novedades del CBI Palmira.</p>
         </div>
         <div className="hero-image" aria-hidden="true" />
       </section>
 
-      <section className="stats-grid">
-        {tarjetas.map((t) => (
-          <article className="stat-card" key={t.texto}>
-            <span className="stat-icon">{t.icono}</span>
-            <strong>{t.numero}</strong>
-            <p>{t.texto}</p>
-          </article>
+      <section className={`stats-grid stats-grid-home stats-count-${tarjetas.length}`}>
+        {tarjetas.map((tarjeta) => (
+          <Link
+            className="stat-card stat-card-link"
+            key={tarjeta.texto}
+            to={tarjeta.destino}
+            aria-label={`Ver ${tarjeta.texto.toLocaleLowerCase("es-CO")}`}
+          >
+            <span className="stat-icon">{tarjeta.icono}</span>
+            <strong>
+              {sesion.isLoading || resumen.isLoading
+                ? "…"
+                : sesion.isError || resumen.isError
+                  ? "—"
+                  : tarjeta.numero ?? 0}
+            </strong>
+            <p>{tarjeta.texto}</p>
+          </Link>
         ))}
       </section>
 
@@ -41,42 +93,65 @@ export default function Inicio() {
         <span className="help-icon">✆</span>
         <div>
           <h3>¿Qué puedes hacer aquí?</h3>
-          <p>Registra novedades, consulta tu estado y mantente al tanto de las notificaciones de tu centro.</p>
+          <p>Registra novedades, consulta su estado y mantente al tanto de las notificaciones de tu centro.</p>
         </div>
-        <button className="help-arrow"  aria-label="Registrar novedad">→</button> {/*onClick={() => cambiarPagina("Novedades")}*/}
+        {puedeCrear && (
+          <Link
+            className="help-arrow"
+            to={`${rutaBase}/nueva_novedad`}
+            aria-label="Registrar novedad"
+          >
+            →
+          </Link>
+        )}
       </section>
 
       <section className="home-grid">
         <article className="panel">
           <div className="panel-head">
-            <h3><span className="panel-icon">▤</span> Últimas novedades</h3>
-            <button className="link-btn" >Ver todas →</button> {/*onClick={() => cambiarPagina("Mis reportes")}*/}
+            <div>
+              <h3><span className="panel-icon">▤</span> Últimas novedades</h3>
+            </div>
+            {contextoUltimas && (
+              <Link className="link-btn" to={rutaLista}>
+                Ver todas →
+              </Link>
+            )}
           </div>
-          {/* {novedades.length === 0 ? (
-            <div className="empty-state">
-              <h4>Aún no hay novedades</h4>
-              <p>Registra tu primera novedad y aparecerá aquí.</p>
-              <button className="btn-primary" onClick={() => cambiarPagina("Novedades")}>Registrar novedad</button>
+
+          {sesion.isLoading || resumen.isLoading ? (
+            <p className="muted">Cargando tus novedades...</p>
+          ) : sesion.isError || resumen.isError ? (
+            <div className="empty-state" role="alert">
+              <h4>No se pudo cargar el resumen</h4>
+              <p>Comprueba tu conexión e inténtalo de nuevo.</p>
+              <button className="btn-secondary" type="button" onClick={() => void resumen.refetch()}>
+                Reintentar
+              </button>
+            </div>
+          ) : datosResumen?.ultimas.length ? (
+            <div className="received-list home-latest-list">
+              {datosResumen.ultimas.map((novedad) => (
+                <TarjetaNovedad
+                  key={novedad._id}
+                  novedad={novedad}
+                  contexto={contextoUltimas === "recibida" ? "recibida" : "propia"}
+                  rutaBase={rutaBase}
+                  identiUser={identiUser}
+                />
+              ))}
             </div>
           ) : (
-            <div className="table-wrap">
-              <table className="notice-table">
-                <thead>
-                  <tr><th>Fecha</th><th>Tipo</th><th>Estado</th><th>Descripción</th></tr>
-                </thead>
-                <tbody>
-                  {novedades.slice(0, 4).map((n) => (
-                    <tr key={n.id}>
-                      <td>{formatFecha(n.fecha)}</td>
-                      <td>{n.tipo}</td>
-                      <td><span className={claseEstado(n.estado)}>{n.estado}</span></td>
-                      <td>{n.descripcion}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="empty-state">
+              <h4>Aún no hay novedades</h4>
+              <p>Cuando registres o recibas una, aparecerá aquí.</p>
+              {puedeVerPropias && (
+                <Link className="btn-primary" to={`${rutaBase}/nueva_novedad`}>
+                  Registrar novedad
+                </Link>
+              )}
             </div>
-          )} */}
+          )}
         </article>
 
         <aside className="promo">
@@ -86,9 +161,13 @@ export default function Inicio() {
             <div><strong>CBI Palmira</strong><small>{mensajes[slide]}</small></div>
           </div>
           <div className="dots">
-            {mensajes.map((_, i) => (
-              <button key={i} className={i === slide ? "dot active" : "dot"}
-                onClick={() => setSlide(i)} aria-label={`Mensaje ${i + 1}`} />
+            {mensajes.map((_, indice) => (
+              <button
+                key={indice}
+                className={indice === slide ? "dot active" : "dot"}
+                onClick={() => setSlide(indice)}
+                aria-label={`Mensaje ${indice + 1}`}
+              />
             ))}
           </div>
         </aside>

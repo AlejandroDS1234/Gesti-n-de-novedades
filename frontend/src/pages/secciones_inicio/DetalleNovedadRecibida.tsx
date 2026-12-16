@@ -5,15 +5,21 @@ import {
   useMarcarNovedadComoLeida,
   useNovedadRecibida,
 } from "../../api/novedades";
+import FormularioRespuestaNovedad from "../../components/novedades/FormularioRespuestaNovedad";
 import DetalleNovedadCompartido from "../../components/novedades/DetalleNovedadCompartido";
+import { PERMISOS, tienePermiso } from "../../utils/permisos";
 import "../../css/inicio.css";
 
 export default function DetalleNovedadRecibida() {
   const { id = "" } = useParams();
   const location = useLocation();
   const rutaBase = location.pathname.startsWith("/coordinador") ? "/coordinador" : "/instructor";
-  const sesion = useSesion(["identi_user"]);
+  const sesion = useSesion(["identi_user", "permisos"]);
   const identiUser = String(sesion.data?.data?.identi_user ?? "");
+  const puedeResponder = tienePermiso(
+    sesion.data?.data?.permisos,
+    PERMISOS.responderNovedades,
+  );
   const consulta = useNovedadRecibida(id, identiUser);
   const marcar = useMarcarNovedadComoLeida(identiUser);
   const novedad = consulta.data;
@@ -47,6 +53,9 @@ export default function DetalleNovedadRecibida() {
       <span className={`received-status ${leida ? "is-read" : "is-unread"}`}>{leida ? "Leída" : "No leída"}</span>
     </div>
     <DetalleNovedadCompartido novedad={novedad} contexto="recibida" />
+    {puedeResponder && (
+      <FormularioRespuestaNovedad idNovedad={id} identiUser={identiUser} />
+    )}
     {!leida && <p className="detail-read-status" role="status">
       {marcar.isPending ? "Guardando la lectura..." : "Esta novedad se marcará como leída después de cinco segundos en esta página."}
     </p>}
