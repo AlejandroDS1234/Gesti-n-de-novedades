@@ -185,7 +185,17 @@ def listar_inconsistencias():
             "coordinadores_sin_area": _sin_area("coordinadores"),
             "instructores_sin_area": _sin_area("instructores"),
             "instructores_sin_coordinador": _instructores_sin_coordinador(),
+            "aprendices_sin_ficha": ejecutar_consulta(
+                """SELECT u.identi_user AS id,
+                          CONCAT_WS(' ', u.nombre1_user, u.nombre2_user,
+                                    u.apellido1_user, u.apellido2_user) AS nombre
+                   FROM usuarios u
+                   LEFT JOIN aprendices a ON a.identi_user = u.identi_user
+                   LEFT JOIN fichas f ON f.id_ficha = a.id_ficha
+                   WHERE u.id_rol = 1 AND (a.identi_user IS NULL OR f.id_ficha IS NULL)
+                   ORDER BY nombre"""),
             "areas": ejecutar_consulta("SELECT id_area, nom_area FROM areas ORDER BY nom_area"),
+            "fichas": ejecutar_consulta("SELECT id_ficha, nom_programa FROM fichas ORDER BY id_ficha"),
             "coordinadores": ejecutar_consulta(
                 """SELECT co.identi_user, CONCAT_WS(' ', u.nombre1_user, u.apellido1_user) AS nombre
                    FROM coordinadores co JOIN usuarios u ON u.identi_user = co.identi_user
@@ -196,6 +206,100 @@ def listar_inconsistencias():
         current_app.logger.exception("No se pudieron revisar las inconsistencias de carga")
         return error_response("No se pudieron revisar las inconsistencias", 500)
     return success_response(data=datos, message="Inconsistencias consultadas correctamente")
+
+
+@admin_bp.route("/api/admin/fichas", methods=["GET"])
+@_proteger_admin
+def listar_fichas_admin():
+    fichas = ejecutar_consulta(
+        "SELECT id_ficha, nom_programa FROM fichas ORDER BY id_ficha"
+    )
+    return success_response(data=fichas, message="Fichas consultadas correctamente")
+
+
+@admin_bp.route("/api/admin/aprendices", methods=["POST"])
+@_proteger_admin
+def registrar_aprendiz_admin():
+    datos = request.get_json(silent=True) or {}
+    campos = {
+        "documento": str(datos.get("documento", "")).strip(),
+        "tipo_id": str(datos.get("tipoDoc", "")).strip(),
+        "nombre": str(datos.get("nombres", "")).strip(),
+        "apellido": str(datos.get("apellidos", "")).strip(),
+        "fecha": str(datos.get("fechaNacimiento", "")).strip(),
+        "genero": str(datos.get("genero", "")).strip().lower(),
+        "correo": str(datos.get("correo", "")).strip(),
+        "ficha": str(datos.get("ficha", "")).strip(),
+    }
+    if not all(campos.values()):
+        return error_response("Completa todos los campos obligatorios", 400)
+    if campos["tipo_id"] not in ("CC", "TI", "CE"):
+        return error_response("Tipo de documento no válido", 400)
+    if campos["genero"] not in ("masculino", "femenino", "otro"):
+        return error_response("Selecciona un género válido", 400)
+    if not campos["documento"].isdigit() or not 5 <= len(campos["documento"]) <= 12:
+        return error_response("El documento debe tener entre 5 y 12 números", 400)
+    if "@" not in campos["correo"] or "." not in campos["correo"].rsplit("@", 1)[-1]:
+        return error_response("El correo no tiene un formato válido", 400)
+    ficha = ejecutar_consulta(
+        "SELECT id_ficha FROM fichas WHERE id_ficha = %s", (campos["ficha"],), cantidad="one"
+    )
+    if not ficha:
+        return error_response("La ficha seleccionada no existe", 400)
+    if ejecutar_consulta(
+        "SELECT 1 FROM usuarios WHERE identi_user = %s OR lower(btrim(correo_user)) = lower(btrim(%s)) LIMIT 1",
+        (campos["documento"], campos["correo"]), cantidad="one",
+    ):
+        return error_response("Ya existe un usuario con ese documento o correo", 409)
+
+    nombres = campos["nombre"].split(maxsplit=1)
+    apellidos = campos["apellido"].split(maxsplit=1)
+    try:
+        ejecutar_transaccion([
+            ("""INSERT INTO usuarios (
+                   identi_user, tipo_id_user, nombre1_user, nombre2_user,
+                   apellido1_user, apellido2_user,
+                   fecha_naci_user, genero_user, correo_user, contrasena_user,
+                   estado_user, id_rol
+               ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, 1)""",
+             (campos["documento"], campos["tipo_id"], nombres[0],
+              nombres[1] if len(nombres) > 1 else None, apellidos[0],
+              apellidos[1] if len(apellidos) > 1 else None, campos["fecha"], campos["genero"],
+              campos["correo"], asegurar_hash_contrasena("sena001"))),
+            ("INSERT INTO aprendices (identi_user, id_ficha) VALUES (%s, %s)",
+             (campos["documento"], campos["ficha"])),
+        ])
+    except Exception:
+        current_app.logger.exception("No se pudo registrar el aprendiz desde administración")
+        return error_response("No se pudo registrar el aprendiz; revisa los datos e inténtalo de nuevo", 409)
+    return success_response(
+        data={"identi_user": campos["documento"]},
+        message="Aprendiz registrado correctamente. Su contraseña inicial es sena001.",
+    )
+
+
+@admin_bp.route("/api/admin/inconsistencias/asignar-ficha", methods=["POST"])
+@_proteger_admin
+def asignar_ficha_aprendiz_inconsistencia():
+    datos = request.get_json(silent=True) or {}
+    identificacion = str(datos.get("id", "")).strip()
+    id_ficha = str(datos.get("id_ficha", "")).strip()
+    if not identificacion or not id_ficha:
+        return error_response("Selecciona un aprendiz y una ficha", 400)
+    aprendiz = ejecutar_consulta(
+        "SELECT identi_user FROM usuarios WHERE identi_user = %s AND id_rol = 1",
+        (identificacion,), cantidad="one",
+    )
+    if not aprendiz:
+        return error_response("No encontramos ese aprendiz", 404)
+    if not ejecutar_consulta("SELECT 1 FROM fichas WHERE id_ficha = %s", (id_ficha,), cantidad="one"):
+        return error_response("La ficha seleccionada no existe", 400)
+    ejecutar_comando(
+        """INSERT INTO aprendices (identi_user, id_ficha) VALUES (%s, %s)
+           ON CONFLICT (identi_user) DO UPDATE SET id_ficha = EXCLUDED.id_ficha""",
+        (identificacion, id_ficha),
+    )
+    return success_response(message="Ficha asignada correctamente")
 
 
 @admin_bp.route("/api/admin/inconsistencias/asignar-area", methods=["POST"])

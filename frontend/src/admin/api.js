@@ -45,6 +45,19 @@ export async function getResumen() {
   return respuesta.data;
 }
 
+export async function listFichas() {
+  const respuesta = await http("/api/admin/fichas");
+  return respuesta.data;
+}
+
+export async function registrarAprendiz(datos) {
+  return http("/api/admin/aprendices", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+}
+
 export async function listUsuarios() {
   const respuesta = await http("/api/admin/usuarios");
   return respuesta.data.map((u) => ({

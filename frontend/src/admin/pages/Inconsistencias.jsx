@@ -5,9 +5,10 @@ const API = "/api/admin/inconsistencias";
 const nombres = { usuarios: "Usuarios", areas: "Áreas", sedes: "Sedes", ambientes: "Ambientes" };
 
 export default function Inconsistencias() {
-  const [datos, setDatos] = useState({ duplicados: [], coordinadores_sin_area: [], instructores_sin_area: [], instructores_sin_coordinador: [], areas: [], coordinadores: [] });
+  const [datos, setDatos] = useState({ duplicados: [], coordinadores_sin_area: [], instructores_sin_area: [], instructores_sin_coordinador: [], aprendices_sin_ficha: [], areas: [], fichas: [], coordinadores: [] });
   const [seleccionados, setSeleccionados] = useState({});
   const [areasElegidas, setAreasElegidas] = useState({});
+  const [fichasElegidas, setFichasElegidas] = useState({});
   const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(true);
 
@@ -17,9 +18,10 @@ export default function Inconsistencias() {
       const respuesta = await fetch(API);
       const cuerpo = await respuesta.json();
       if (!respuesta.ok || !cuerpo.success) throw new Error(cuerpo.message || "No se pudieron revisar las inconsistencias");
-      setDatos(cuerpo.data || { duplicados: [], coordinadores_sin_area: [], instructores_sin_area: [], instructores_sin_coordinador: [], areas: [], coordinadores: [] });
+      setDatos(cuerpo.data || { duplicados: [], coordinadores_sin_area: [], instructores_sin_area: [], instructores_sin_coordinador: [], aprendices_sin_ficha: [], areas: [], fichas: [], coordinadores: [] });
       setSeleccionados({});
       setAreasElegidas({});
+      setFichasElegidas({});
     } catch (error) {
       setMensaje(error.message);
     } finally {
@@ -100,6 +102,25 @@ export default function Inconsistencias() {
     }
   }
 
+  async function asignarFicha(registro) {
+    const id_ficha = fichasElegidas[registro.id];
+    if (!id_ficha) return;
+    setMensaje("");
+    try {
+      const respuesta = await fetch(`${API}/asignar-ficha`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: registro.id, id_ficha }),
+      });
+      const cuerpo = await respuesta.json();
+      if (!respuesta.ok || !cuerpo.success) throw new Error(cuerpo.message || "No se pudo asignar la ficha");
+      setMensaje(cuerpo.message);
+      await cargar();
+    } catch (error) {
+      setMensaje(error.message);
+    }
+  }
+
   async function eliminarCoordinador(registro) {
     if (!window.confirm(`¿Eliminar la cuenta del coordinador ${registro.nombre}? Sus instructores se conservarán y quedarán pendientes de reasignación.`)) return;
     setMensaje("");
@@ -121,16 +142,17 @@ export default function Inconsistencias() {
     { tipo: "instructores_sin_coordinador", registros: datos.instructores_sin_coordinador || [] },
   ]
     .filter((grupo) => grupo.registros.length);
-  const hayInconsistencias = grupos.length > 0 || sinArea.length > 0;
+  const aprendicesSinFicha = datos.aprendices_sin_ficha || [];
+  const hayInconsistencias = grupos.length > 0 || sinArea.length > 0 || aprendicesSinFicha.length > 0;
 
   return (
     <div className="content">
       <PageHeader
         title="Inconsistencias de carga"
-        subtitle="Revisa duplicados y completa las asociaciones de áreas y coordinadores."
+        subtitle="Revisa duplicados y completa las asociaciones pendientes de usuarios y dependencias."
         actions={<button className="btn btn-ghost" onClick={cargar} disabled={cargando}>Actualizar</button>}
       />
-      <p className="adm-muted">Se revisan duplicados, coordinadores e instructores sin área, e instructores sin coordinador. Puedes completar esas asociaciones desde aquí.</p>
+      <p className="adm-muted">Se revisan duplicados, aprendices sin ficha, coordinadores e instructores sin área, e instructores sin coordinador.</p>
       {mensaje && <p role="status" className="adm-muted">{mensaje}</p>}
       {cargando ? <p className="adm-muted">Revisando la base de datos...</p> : grupos.length === 0 ? (
         !hayInconsistencias && <section className="card"><h2 className="card-title">No se encontraron inconsistencias</h2><p className="adm-muted">La revisión no encontró duplicados ni asociaciones pendientes.</p></section>
@@ -191,6 +213,24 @@ export default function Inconsistencias() {
           })}
         </section>
       ))}
+      {!cargando && aprendicesSinFicha.length > 0 && (
+        <section className="card adm-inconsistencias">
+          <div className="adm-inconsistencia-header">
+            <div><h2 className="card-title">Aprendices sin ficha</h2><p className="adm-muted">Selecciona una ficha para completar la asociación.</p></div>
+            <span className="badge badge-yellow">{aprendicesSinFicha.length} registros</span>
+          </div>
+          {aprendicesSinFicha.map((registro) => (
+            <div className="adm-duplicate-row" key={registro.id}>
+              <span><strong>{registro.nombre || registro.id}</strong><small>Identificación: {registro.id}</small></span>
+              <select aria-label={`Ficha para ${registro.nombre}`} value={fichasElegidas[registro.id] || ""} onChange={(e) => setFichasElegidas({ ...fichasElegidas, [registro.id]: e.target.value })}>
+                <option value="">Seleccionar ficha...</option>
+                {datos.fichas.map((ficha) => <option key={ficha.id_ficha} value={ficha.id_ficha}>{ficha.id_ficha} · {ficha.nom_programa}</option>)}
+              </select>
+              <button className="btn adm-btn-primary btn-sm" disabled={!fichasElegidas[registro.id]} onClick={() => asignarFicha(registro)}>Asignar ficha</button>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

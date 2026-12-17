@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getUsuario, saveUsuario } from "../api";
+import { getUsuario, listFichas, registrarAprendiz, saveUsuario } from "../api";
 import { Field, Icon, PageHeader } from "../components";
 
 const VACIO = {
@@ -11,9 +11,11 @@ const VACIO = {
   telefono: "",
   rol: "aprendiz",
   ficha: "",
+  fechaNacimiento: "",
+  genero: "",
 };
 
-function validar(f) {
+function validar(f, nuevoAprendiz = false) {
   const e = {};
   if (!f.nombres.trim()) e.nombres = "Escribe los nombres.";
   if (!f.apellidos.trim()) e.apellidos = "Escribe los apellidos.";
@@ -22,6 +24,8 @@ function validar(f) {
   if (!f.correo.trim()) e.correo = "Escribe el correo.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.trim())) e.correo = "El correo no tiene un formato válido.";
   if (f.telefono.trim() && !/^\d{7,10}$/.test(f.telefono.trim())) e.telefono = "Usa solo números, entre 7 y 10 dígitos.";
+  if (nuevoAprendiz && !f.fechaNacimiento) e.fechaNacimiento = "Selecciona la fecha de nacimiento.";
+  if (nuevoAprendiz && !f.genero) e.genero = "Selecciona el género.";
   if (f.rol === "aprendiz" && !f.ficha.trim()) e.ficha = "Los aprendices necesitan una ficha.";
   return e;
 }
@@ -33,6 +37,7 @@ export default function FormularioUsuario({ go, id }) {
   const [cargando, setCargando] = useState(editando);
   const [guardando, setGuardando] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState("");
+  const [fichas, setFichas] = useState([]);
 
   useEffect(() => {
     if (!editando) return;
@@ -46,6 +51,11 @@ export default function FormularioUsuario({ go, id }) {
     };
   }, [id, editando]);
 
+  useEffect(() => {
+    if (editando) return;
+    listFichas().then(setFichas).catch((e) => setErrorGeneral(e.message));
+  }, [editando]);
+
   const cambia = (campo) => (e) => {
     setForm((f) => ({ ...f, [campo]: e.target.value }));
     if (errores[campo]) setErrores((er) => ({ ...er, [campo]: undefined }));
@@ -53,15 +63,20 @@ export default function FormularioUsuario({ go, id }) {
 
   const enviar = async (e) => {
     e.preventDefault();
-    const nuevos = validar(form);
+    const nuevos = validar(form, !editando);
     setErrores(nuevos);
     if (Object.keys(nuevos).length) return;
     setGuardando(true);
     setErrorGeneral("");
     try {
-      const datos = { ...form, ficha: form.rol === "aprendiz" ? form.ficha.trim() : "" };
-      const guardado = await saveUsuario(editando ? { ...datos, id: Number(id) } : datos);
-      go("detalle", { id: guardado.id });
+      if (!editando) {
+        const respuesta = await registrarAprendiz(form);
+        go("detalle", { id: respuesta.data.identi_user });
+      } else {
+        const datos = { ...form, ficha: form.rol === "aprendiz" ? form.ficha.trim() : "" };
+        const guardado = await saveUsuario({ ...datos, id: Number(id) });
+        go("detalle", { id: guardado.id });
+      }
     } catch (err) {
       setErrorGeneral(err.message || "No pudimos guardar el usuario. Inténtalo de nuevo.");
       setGuardando(false);
@@ -73,8 +88,8 @@ export default function FormularioUsuario({ go, id }) {
   return (
     <>
       <PageHeader
-        title={editando ? "Editar usuario" : "Nuevo usuario"}
-        subtitle={editando ? "Modifica la información del usuario." : "Registra un usuario en el sistema."}
+        title={editando ? "Editar usuario" : "Registrar aprendiz"}
+        subtitle={editando ? "Modifica la información del usuario." : "Registra un aprendiz en la base de datos. La contraseña inicial será sena001."}
         onBack={() => (editando ? go("detalle", { id }) : go("usuarios"))}
       />
 
@@ -101,20 +116,38 @@ export default function FormularioUsuario({ go, id }) {
           <Field label="Correo" error={errores.correo} htmlFor="correo">
             <input id="correo" type="email" value={form.correo} onChange={cambia("correo")} autoComplete="off" />
           </Field>
-          <Field label="Teléfono (opcional)" error={errores.telefono} htmlFor="telefono">
+          {editando && <Field label="Teléfono (opcional)" error={errores.telefono} htmlFor="telefono">
             <input id="telefono" inputMode="tel" value={form.telefono} onChange={cambia("telefono")} autoComplete="off" />
-          </Field>
+          </Field>}
 
-          <Field label="Rol" htmlFor="rol">
+          {editando && <Field label="Rol" htmlFor="rol">
             <select id="rol" value={form.rol} onChange={cambia("rol")}>
               <option value="aprendiz">Aprendiz</option>
               <option value="instructor">Instructor</option>
               <option value="coordinador">Coordinador</option>
             </select>
-          </Field>
-          {form.rol === "aprendiz" && (
+          </Field>}
+          {!editando && <>
+            <Field label="Fecha de nacimiento" error={errores.fechaNacimiento} htmlFor="fechaNacimiento">
+              <input id="fechaNacimiento" type="date" value={form.fechaNacimiento} onChange={cambia("fechaNacimiento")} required />
+            </Field>
+            <Field label="Género" error={errores.genero} htmlFor="genero">
+              <select id="genero" value={form.genero} onChange={cambia("genero")} required>
+                <option value="">Selecciona género...</option>
+                <option value="masculino">Masculino</option>
+                <option value="femenino">Femenino</option>
+                <option value="otro">Otro</option>
+              </select>
+            </Field>
+          </>}
+          {(editando ? form.rol === "aprendiz" : true) && (
             <Field label="Ficha" error={errores.ficha} htmlFor="ficha">
-              <input id="ficha" inputMode="numeric" value={form.ficha} onChange={cambia("ficha")} autoComplete="off" />
+              {editando ? <input id="ficha" inputMode="numeric" value={form.ficha} onChange={cambia("ficha")} autoComplete="off" /> : (
+                <select id="ficha" value={form.ficha} onChange={cambia("ficha")} required>
+                  <option value="">Selecciona una ficha...</option>
+                  {fichas.map((ficha) => <option key={ficha.id_ficha} value={ficha.id_ficha}>{ficha.id_ficha} · {ficha.nom_programa}</option>)}
+                </select>
+              )}
             </Field>
           )}
         </div>
@@ -129,8 +162,8 @@ export default function FormularioUsuario({ go, id }) {
           <button type="button" className="btn btn-ghost" onClick={() => (editando ? go("detalle", { id }) : go("usuarios"))} disabled={guardando}>
             Cancelar
           </button>
-          <button type="submit" className="btn adm-btn-primary" disabled={guardando}>
-            {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Crear usuario"}
+          <button type="submit" className="btn adm-btn-primary" disabled={guardando || (!editando && fichas.length === 0)}>
+            {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Registrar aprendiz"}
           </button>
         </div>
       </form>
